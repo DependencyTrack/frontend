@@ -52,6 +52,18 @@ jobs:
       - name: Check for Translations
         run: npm run vue-i18n-extract
 
+  lint-docs:
+    name: Lint Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # tag=v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Links
+        run: npm run lint-docs
+
   lint-gha:
     name: Lint GitHub Actions
     timeout-minutes: 5

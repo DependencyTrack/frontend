@@ -6,7 +6,8 @@
 
 - Node.js 22+
 - npm 10+
-- Docker or Podman (for [container image builds](#container-image))
+- Docker, or Podman with its `docker` CLI shim, for [container image builds](#container-image),
+  [end-to-end tests](#end-to-end-tests), and [link checks](#linting-and-formatting)
 - A running [API server](https://github.com/DependencyTrack/dependency-track)
 
 ## Core Technologies
@@ -28,11 +29,23 @@
 The following constraints apply project-wide. They exist to keep the codebase coherent
 as it evolves and to avoid steering changes in directions we are actively moving away from.
 
-## Composition API for new Vue Components
+> [!NOTE]
+> [`AGENTS.md`](./AGENTS.md) mirrors these constraints for coding agents.
+> Keep both in sync to prevent drift.
+
+### Composition API for new Vue Components
 
 The code base was originally built on Vue 2, which only supported the options API.
 Write new Vue components, or components that are being fully refactored, with the
 [Composition API](https://vuejs.org/guide/extras/composition-api-faq.html#what-is-composition-api).
+
+### Sanitized HTML Output
+
+HTML built from API data or user input is an XSS vector.
+Pass HTML to `v-html` only after sanitizing it with [DOMPurify](https://github.com/cure53/DOMPurify).
+Formatters for bootstrap-table return HTML strings,
+so escape every value they interpolate with the matching [`xss-filters`](https://github.com/yahoo/xss-filters) function,
+e.g. `inHTMLData` for text and `uriInUnQuotedAttr` for URLs.
 
 ## Install
 
@@ -47,7 +60,7 @@ npm run serve
 ```
 
 Defaults to `http://localhost:8080`, incrementing the port if it is already in use (e.g. `8081`).
-The API base URL is configured at runtime via `public/static/config.json`.
+The API base URL is configured at runtime via [`public/static/config.json`](public/static/config.json).
 
 ## Build
 
@@ -70,6 +83,12 @@ Produces `ghcr.io/dependencytrack/frontend:local`.
 ```shell
 npm run eslint-fix
 npm run prettier-fix
+```
+
+Check relative links and anchors in Markdown files, using Docker:
+
+```shell
+npm run lint-docs
 ```
 
 ## Unit Tests
