@@ -584,12 +584,7 @@ export default {
           field: 'url',
           sortable: false,
           formatter(value) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              common.valueWithDefault(value, ''),
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(
-              common.valueWithDefault(value, ''),
-            )}</a>`;
+            return common.formatExternalReferenceLink(value);
           },
         },
         {
