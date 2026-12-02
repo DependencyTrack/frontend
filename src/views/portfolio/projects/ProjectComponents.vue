@@ -423,7 +423,13 @@ export default {
           visible: initialColumnVisible('hash_verification.status'),
         }),
         {
-          title: this.$t('message.license'),
+          title: `${xssFilters.inHTMLData(this.$t('message.license'))} <span
+            data-bs-toggle="tooltip"
+            data-bs-placement="bottom"
+            title="${xssFilters.inDoubleQuotedAttr(this.$t('message.license_acknowledgement_hint'))}"
+            tabindex="0"
+            aria-label="${xssFilters.inDoubleQuotedAttr(this.$t('message.license_acknowledgement_hint'))}"
+          ><i class="fa fa-info-circle ms-1" aria-hidden="true"></i></span>`,
           field: 'license',
           sortable: false,
           visible: initialColumnVisible('license'),

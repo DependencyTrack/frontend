@@ -794,6 +794,7 @@
     "laying_out_graph": null,
     "legal": "법적 정보",
     "license": "라이선스",
+    "license_acknowledgement_hint": null,
     "license_comments": "라이선스 설명",
     "license_created": null,
     "license_expression": "SPDX 표현식",

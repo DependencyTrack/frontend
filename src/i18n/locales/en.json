@@ -794,6 +794,7 @@
     "laying_out_graph": "Laying out graph…",
     "legal": "Legal",
     "license": "License",
+    "license_acknowledgement_hint": "All licenses are 'DECLARED' by default as a matter of licensing intent, but become 'CONCLUDED' when a user manually acknowledges that a license has been comprehensively researched and definitely applies to their use case.",
     "license_comments": "License Comments",
     "license_created": "License created",
     "license_expression": "SPDX Expression",

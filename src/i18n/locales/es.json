@@ -793,6 +793,7 @@
     "laying_out_graph": null,
     "legal": "Legal",
     "license": "Licencia",
+    "license_acknowledgement_hint": null,
     "license_comments": "Comentarios de licencia",
     "license_created": null,
     "license_expression": "Expresión SPDX",

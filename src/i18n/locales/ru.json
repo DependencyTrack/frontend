@@ -793,6 +793,7 @@
     "laying_out_graph": null,
     "legal": "Юридический",
     "license": "Лицензия",
+    "license_acknowledgement_hint": null,
     "license_comments": "Комментарии к лицензии",
     "license_created": null,
     "license_expression": "SPDX выражение",

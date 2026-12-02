@@ -793,6 +793,7 @@
     "laying_out_graph": null,
     "legal": "法律上の",
     "license": "ライセンス",
+    "license_acknowledgement_hint": null,
     "license_comments": "ライセンスコメント",
     "license_created": null,
     "license_expression": "SPDX 式",
