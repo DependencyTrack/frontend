@@ -14,7 +14,7 @@
     :to="licenseRoute(licenses[0])"
   >
     {{ licenseLabel(licenses[0]) }}
-    <small v-if="licenses[0].acknowledgement" class="text-muted ms-1">
+    <small class="text-muted ms-1">
       ({{ licenses[0].acknowledgement }})
     </small>
   </router-link>
@@ -26,14 +26,14 @@
     rel="noopener noreferrer"
   >
     {{ licenseLabel(licenses[0]) }}
-    <small v-if="licenses[0].acknowledgement" class="text-muted ms-1">
+    <small class="text-muted ms-1">
       ({{ licenses[0].acknowledgement }})
     </small>
   </a>
 
   <span v-else-if="licenses.length === 1">
     {{ licenseLabel(licenses[0]) }}
-    <small v-if="licenses[0].acknowledgement" class="text-muted ms-1">
+    <small class="text-muted ms-1">
       ({{ licenses[0].acknowledgement }})
     </small>
   </span>
@@ -79,7 +79,7 @@
             {{ licenseLabel(license) }}
           </span>
 
-          <small v-if="license.acknowledgement" class="text-muted ms-1">
+          <small class="text-muted ms-1">
             ({{ license.acknowledgement }})
           </small>
         </li>

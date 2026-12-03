@@ -672,7 +672,7 @@ export default {
         return {
           ...(expression ? { license_expression: expression } : license ? { license } : {}),
           ...(licenseUrl ? { license_url: licenseUrl } : {}),
-          acknowledgement: ['DECLARED', 'CONCLUDED'].includes(currentLicense.acknowledgement) ? currentLicense.acknowledgement : "DECLARED",
+          acknowledgement: currentLicense.acknowledgement,
         }
       });
       this.axios
