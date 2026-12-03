@@ -103,6 +103,8 @@ import { get } from 'lodash-es';
 import bootstrapTableMixin from '@/mixins/bootstrapTableMixin';
 import filterPillsMixin from '@/mixins/filterPillsMixin';
 import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
+import ComponentLicenseDropdown from '@/views/components/ComponentLicenseDropdown.vue';
+import eventBus from '@/shared/eventbus';
 
 const EXPAND_BY_COLUMN = {
   metrics: 'metrics',
@@ -182,6 +184,20 @@ export default {
         toolbar: '#componentsToolbar',
         search: true,
         searchable: false,
+        buttons: {
+          toggleAllLicenses: {
+            icon: 'fa fa-expand',
+            attributes: {
+              title: this.$t('message.expand_all_licenses'),
+              'aria-label': this.$t('message.expand_all_licenses'),
+              'aria-pressed': 'false',
+            },
+            event: () => {
+              this.toggleAllLicenses();
+            },
+          },
+        },
+        buttonsOrder: ['refresh', 'toggleAllLicenses', 'columns'],
         onSearch: (text) => {
           this.searchText = text;
         },
@@ -191,6 +207,7 @@ export default {
           this.initializeTooltips();
           // Reloading a page rebuilds the rows, dropping any selection.
           this.updateSelectionCount();
+          this.updateLicenseToggleButton();
         },
         onCheck: () => this.updateSelectionCount(),
         onUncheck: () => this.updateSelectionCount(),
@@ -217,6 +234,7 @@ export default {
       },
       sortBy: sort.name,
       sortDirection: sort.order,
+      allLicensesExpanded: false,
     };
   },
   computed: {
@@ -405,30 +423,21 @@ export default {
           visible: initialColumnVisible('hash_verification.status'),
         }),
         {
-          title: this.$t('message.license'),
+          title: `${xssFilters.inHTMLData(this.$t('message.license'))} <span
+            data-bs-toggle="tooltip"
+            data-bs-placement="bottom"
+            title="${xssFilters.inDoubleQuotedAttr(this.$t('message.license_acknowledgement_hint'))}"
+            tabindex="0"
+            aria-label="${xssFilters.inDoubleQuotedAttr(this.$t('message.license_acknowledgement_hint'))}"
+          ><i class="fa fa-info-circle ms-1" aria-hidden="true"></i></span>`,
           field: 'license',
           sortable: false,
           visible: initialColumnVisible('license'),
-          formatter(value, row) {
-            if (row.resolved_license) {
-              const licenseurl =
-                '../../../licenses/' + row.resolved_license.license_id;
-              return (
-                '<a href="' +
-                licenseurl +
-                '">' +
-                xssFilters.inHTMLData(row.resolved_license.license_id) +
-                '</a>'
-              );
-            } else if (value) {
-              return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-            } else if (row.license_expression) {
-              return xssFilters.inHTMLData(
-                common.valueWithDefault(row.license_expression, ''),
-              );
-            }
-            return '';
-          },
+          formatter: (_value, row) =>
+            this.cell(ComponentLicenseDropdown, {
+              componentUuid: row.uuid,
+              initiallyExpanded: this.allLicensesExpanded,
+            }),
         },
         {
           title: this.$t('message.occurrences'),
@@ -584,6 +593,49 @@ export default {
       if (this.$refs.table) {
         this.$refs.table.refreshCurrentPage();
       }
+    },
+    toggleAllLicenses() {
+      this.allLicensesExpanded = !this.allLicensesExpanded;
+
+      eventBus.emit(
+        'set-all-component-licenses-expanded',
+        this.allLicensesExpanded,
+      );
+
+      this.$nextTick(() => {
+        this.updateLicenseToggleButton();
+      });
+    },
+    updateLicenseToggleButton() {
+      const button = this.$el.querySelector('button[name="toggleAllLicenses"]');
+
+      if (!button) {
+        return;
+      }
+
+      const expanded = this.allLicensesExpanded;
+      const title = expanded
+        ? this.$t('message.collapse_all_licenses')
+        : this.$t('message.expand_all_licenses');
+      const icon = button.querySelector('i');
+
+      button.title = title;
+      button.setAttribute('aria-label', title);
+      button.setAttribute('aria-pressed', expanded.toString());
+
+      if (icon) {
+        icon.classList.toggle('fa-expand', !expanded);
+        icon.classList.toggle('fa-compress', expanded);
+      }
+    },
+    resetAllLicensesExpanded() {
+      this.allLicensesExpanded = false;
+
+      eventBus.emit('set-all-component-licenses-expanded', false);
+
+      this.$nextTick(() => {
+        this.updateLicenseToggleButton();
+      });
     },
   },
 };
