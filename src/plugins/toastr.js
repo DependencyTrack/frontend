@@ -1,6 +1,8 @@
 import { useModal, useToast } from 'bootstrap-vue-next';
 
 const toastr = {};
+// Dialogs for code without a component instance, such as `<script setup>`.
+const dialogs = {};
 
 export default {
   install(app) {
@@ -55,7 +57,8 @@ export default {
         },
       );
     };
+    dialogs.confirmDelete = app.config.globalProperties.$confirmDelete;
   },
 };
 
-export { toastr };
+export { toastr, dialogs };

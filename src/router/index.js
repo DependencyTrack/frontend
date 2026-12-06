@@ -20,6 +20,8 @@ const DefaultContainer = () => import('@/containers/DefaultContainer.vue');
 const Dashboard = () => import('@/views/Dashboard.vue');
 const ProjectListView = () =>
   import('@/views/portfolio/projects/ProjectListView.vue');
+const SbomExportList = () =>
+  import('@/views/portfolio/sbom-exports/SbomExportList.vue');
 const TagList = () => import('@/views/portfolio/tags/TagList.vue');
 const ComponentSearch = () =>
   import('@/views/portfolio/components/ComponentSearch.vue');
@@ -207,6 +209,18 @@ function configRoutes() {
             path: `/projects/${uuid}/findings`,
             query: { component, vulnerability },
           }),
+        },
+        {
+          path: 'sbom-exports',
+          name: 'SbomExports',
+          component: SbomExportList,
+          meta: {
+            title: i18n.global.t('message.sbom_exports'),
+            i18n: 'message.sbom_exports',
+            sectionPath: '/sbom-exports',
+            sectionName: 'SBOM Exports',
+            permissions: ['VIEW_PORTFOLIO'],
+          },
         },
         {
           path: 'components',

@@ -63,17 +63,7 @@
 import common from '@/shared/common';
 import permissionsMixin from '@/mixins/permissionsMixin';
 import modalMixin from '@/mixins/modalMixin';
-
-const CYCLONEDX_VERSIONS = [
-  { value: '1.0', formats: ['XML'] },
-  { value: '1.1', formats: ['XML'] },
-  { value: '1.2', formats: ['XML', 'JSON'] },
-  { value: '1.3', formats: ['XML', 'JSON'] },
-  { value: '1.4', formats: ['XML', 'JSON'] },
-  { value: '1.5', formats: ['XML', 'JSON'] },
-  { value: '1.6', formats: ['XML', 'JSON'] },
-  { value: '1.7', formats: ['XML', 'JSON'] },
-];
+import { cyclonedxVersionsFor } from '@/shared/cyclonedx';
 
 export default {
   name: 'ProjectExportModal',
@@ -134,9 +124,7 @@ export default {
     versionOptions() {
       return [
         { value: null, text: this.$t('message.default') },
-        ...CYCLONEDX_VERSIONS.filter((v) =>
-          v.formats.includes(this.effectiveFormat),
-        ).map((v) => v.value),
+        ...cyclonedxVersionsFor(this.effectiveFormat),
       ];
     },
   },

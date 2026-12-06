@@ -116,7 +116,8 @@ export async function expandProject(page, name) {
     .getByRole('row')
     .filter({ has: page.getByRole('link', { name, exact: true }) })
     .getByRole('cell')
-    .nth(1)
+    // Skips the selection checkbox and the name, whose link opens the project.
+    .nth(2)
     .click();
 }
 

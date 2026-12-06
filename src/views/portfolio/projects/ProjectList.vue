@@ -94,6 +94,14 @@
         v-model="onlyLatestVersion"
       />
       <template #actions>
+        <b-button
+          variant="outline-primary"
+          class="py-1"
+          v-permission="PERMISSIONS.VIEW_PORTFOLIO"
+          @click="openSbomExportModal"
+          ><span class="fa fa-download me-1" aria-hidden="true"></span
+          >{{ $t('message.export_sboms') }}</b-button
+        >
         <b-button-group :aria-label="$t('message.view')">
           <!-- aria-disabled instead of disabled keeps the button focusable and hoverable, so its reason can show. -->
           <b-button
@@ -139,6 +147,11 @@
       @visible-columns="visibleColumns = $event"
     />
     <project-create-project-modal v-model="showProjectCreateProjectModal" />
+    <create-sbom-export-modal
+      v-model="showSbomExportModal"
+      :project-uuids="selectedProjectUuids"
+      :filter="sbomExportFilter"
+    />
   </div>
 </template>
 
@@ -161,6 +174,8 @@ import ProjectFilterPill from '@/views/components/ProjectFilterPill.vue';
 import MultiValueTextFilterPill from '@/views/components/MultiValueTextFilterPill.vue';
 import DateTimeRangeFilterPill from '@/views/components/DateTimeRangeFilterPill.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
+import CreateSbomExportModal from '@/views/portfolio/sbom-exports/CreateSbomExportModal.vue';
+import { toSbomExportFilter } from '@/views/portfolio/sbom-exports/sbomExports';
 
 const EXPAND_BY_COLUMN = {
   'metrics.policy_violations_total': 'metrics',
@@ -182,6 +197,9 @@ const LEGACY_FIELDS = {
 
 const CHILDREN_PAGE_SIZE = 25;
 
+// Field of the selection checkbox column. Not `state`, which holds the project's state.
+const SELECTION_FIELD = 'selected';
+
 export default {
   mixins: [
     bootstrapTableMixin,
@@ -190,6 +208,7 @@ export default {
     availableClassifiersMixin,
   ],
   components: {
+    CreateSbomExportModal,
     FilterBar,
     ProjectCreateProjectModal,
     TextFilterPill,
@@ -343,14 +362,60 @@ export default {
     innerBootstrapTable() {
       return this.$refs.table?.$refs.table;
     },
+    openSbomExportModal() {
+      const table = this.innerBootstrapTable();
+      // A collapsed project's children stay in the tree as hidden rows, and "select all" checks them too.
+      // Exports only the selected rows the user can see.
+      const data = table?.getData() ?? [];
+      const visible = new Set(
+        table?.$table
+          .find('tbody > tr[data-index]')
+          .filter(':visible')
+          .map((_, tr) => data[tr.dataset.index]?.uuid)
+          .get(),
+      );
+      this.selectedProjectUuids = (table?.getSelections() ?? [])
+        .filter((row) => !row.loadMore && visible.has(row.uuid))
+        .map((row) => row.uuid);
+      this.showSbomExportModal = true;
+    },
+    labelCheckboxes(table) {
+      const data = table.getData();
+      table.$table
+        .find('thead input[name="btSelectAll"]')
+        .attr('aria-label', this.$t('message.select_all'));
+      table.$table.find('tbody input[name="btSelectItem"]').each((_, input) => {
+        const row = data[input.dataset.index];
+        if (row && !row.loadMore) {
+          input.setAttribute(
+            'aria-label',
+            this.$t('message.select_item', {
+              name: common.concatenateComponentName(
+                null,
+                row.name,
+                row.version,
+              ),
+            }),
+          );
+        }
+      });
+    },
     onPostBody: function () {
       this.mountCells();
       const table = this.innerBootstrapTable();
+      if (table) {
+        this.labelCheckboxes(table);
+      }
       if (table && this.isTreeView) {
-        const columns = table.getOptions().columns;
-        if (columns && columns[0][0].visible) {
+        // Index of the name cell in a row: after the selection checkbox, without hidden columns.
+        // getVisibleColumns() would leave out the checkbox column.
+        const treeColumn = table
+          .getOptions()
+          .columns[0].filter((column) => column.visible)
+          .findIndex((column) => column.field === 'name');
+        if (treeColumn !== -1) {
           table.$table.treegrid({
-            treeColumn: 0,
+            treeColumn,
             initialState: 'collapsed',
           });
         }
@@ -400,13 +465,15 @@ export default {
               .find('tr.treegrid-' + row.uuid)
               .treegrid('collapse');
           }
-          if (row.loadMore) {
+          if (row.loadMore && treeColumn !== -1) {
             const cells = table.$table
               .find('tbody')
               .find('tr.treegrid-' + row.uuid)
               .children('td');
-            cells.first().attr('colspan', cells.length);
-            cells.slice(1).hide();
+            // The name cell holds the button and spans the row. The cells before it only hold the disabled checkbox.
+            cells.slice(0, treeColumn).empty();
+            cells.eq(treeColumn).attr('colspan', cells.length - treeColumn);
+            cells.slice(treeColumn + 1).hide();
           }
         });
       }
@@ -527,6 +594,14 @@ export default {
         },
       ];
     },
+    sbomExportFilter() {
+      // The filter bar's filters, without the tree view's restriction to root projects.
+      const params = this.buildFilterParams();
+      if (this.uuid) {
+        params.parent_uuid = this.uuid;
+      }
+      return toSbomExportFilter(params);
+    },
     listUrl() {
       return this.buildListUrl({
         sortBy: this.sortBy,
@@ -551,6 +626,8 @@ export default {
     const storedSortName = localStorage.getItem('ProjectListSortName');
     return {
       showProjectCreateProjectModal: false,
+      showSbomExportModal: false,
+      selectedProjectUuids: [],
       showFlatView: localStorage.getItem('ProjectListShowFlatView') === 'true',
       nameFilter: null,
       versionFilter: null,
@@ -565,6 +642,14 @@ export default {
       sortDirection: localStorage.getItem('ProjectListSortOrder') ?? 'asc',
       visibleColumns: [],
       columns: [
+        {
+          field: SELECTION_FIELD,
+          checkbox: true,
+          align: 'center',
+          formatter(value, row) {
+            return row.loadMore ? { disabled: true } : value;
+          },
+        },
         {
           title: this.$t('message.project_name'),
           field: 'name',
@@ -756,8 +841,10 @@ export default {
         toolbar: '#projectsToolbar',
         onPostBody: () => this.onPostBody(),
         // onClickRow is used instead of a tree node's onExpand event, because onExpand does not pass any arguments and therefore makes it complicated to retrieve a row's data which is needed for fetching its children and appending the data
-        onClickRow: (row, $element) => {
-          if (this.isTreeView) {
+        onClickRow: (row, $element, field) => {
+          // The checkbox cell is for selecting, so a click on it must not also expand the row.
+          // A "Show more" row has no checkbox, and loads more from any cell.
+          if (this.isTreeView && (field !== SELECTION_FIELD || row.loadMore)) {
             if (row.loadMore) {
               const table = this.innerBootstrapTable();
               table.remove({ field: 'uuid', values: [row.uuid] });

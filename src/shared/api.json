@@ -44,6 +44,7 @@
   "URL_PROJECTS": "api/v2/projects",
   "URL_PROJECT_CONCISE": "api/v1/project/concise",
   "URL_REPOSITORY": "api/v1/repository",
+  "URL_SBOM_EXPORTS": "api/v2/sbom-exports",
   "URL_SEARCH": "api/v1/search",
   "URL_SERVICE": "api/v1/service",
   "URL_SERVICE_ACCOUNT": "api/v2/service-accounts",
