@@ -339,6 +339,13 @@
           :project="this.project"
         />
       </b-tab>
+      <b-tab ref="boms" v-if="isShowBomHistory" @click="routeTo('boms')">
+        <template v-slot:title>
+          <i class="fa fa-history"></i>
+          {{ $t('message.boms') }}
+        </template>
+        <project-bom-history :key="this.uuid" :uuid="this.uuid" />
+      </b-tab>
       <b-tab
         ref="collectionprojects"
         @click="routeTo('collectionprojects')"
@@ -432,6 +439,7 @@ import common from '../../../shared/common';
 import { cloneDeep } from 'lodash-es';
 import SeverityCircles from '../../components/SeverityCircles.vue';
 import ProjectComponents from './ProjectComponents.vue';
+import ProjectBomHistory from './ProjectBomHistory.vue';
 import ProjectList from './ProjectList.vue';
 import ProjectDependencyGraph from './ProjectDependencyGraph.vue';
 import ProjectServices from './ProjectServices.vue';
@@ -467,6 +475,7 @@ export default {
     ProjectPropertiesModal,
     ProjectDetailsModal,
     ProjectComponents,
+    ProjectBomHistory,
     ProjectList,
     ProjectDependencyGraph,
     ProjectServices,
@@ -527,6 +536,9 @@ export default {
         !this.isCollectionProject &&
         this.isPermitted(this.PERMISSIONS.VIEW_POLICY_VIOLATION)
       );
+    },
+    isShowBomHistory: function () {
+      return !this.isCollectionProject;
     },
   },
   data() {

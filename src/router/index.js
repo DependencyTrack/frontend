@@ -160,7 +160,7 @@ function configRoutes() {
           },
         },
         {
-          path: 'projects/:uuid/:tab(overview|components|collectionprojects|services|dependencyGraph|findings|policyViolations)?',
+          path: 'projects/:uuid/:tab(overview|components|boms|collectionprojects|services|dependencyGraph|findings|policyViolations)?',
           name: 'Project',
           props: (route) => ({ uuid: route.params.uuid }),
           component: Project,
