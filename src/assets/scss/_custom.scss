@@ -315,6 +315,41 @@ h6 {
 .fixed-table-toolbar .filter-bar > .columns .btn {
   padding: .25rem .35rem;
 }
+.fixed-table-toolbar .filter-bar > .search .form-control {
+  padding-top: .25rem;
+  padding-bottom: .25rem;
+}
+.bootstrap-table .search-input::-webkit-search-cancel-button {
+  display: none;
+}
+// Show the clear button as an icon inside the search input, only while it has text.
+.bootstrap-table .search .input-group {
+  position: relative;
+}
+.bootstrap-table .search .input-group > .search-input {
+  padding-right: 2rem;
+  border-radius: var(--bs-border-radius) !important;
+}
+.bootstrap-table .search .input-group > button[name="clearSearch"] {
+  --bs-btn-color: var(--dt-text-muted);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding: 0 .6rem;
+}
+.bootstrap-table .search .search-input:placeholder-shown + button[name="clearSearch"] {
+  display: none;
+}
 .bootstrap-table .fixed-table-container .fixed-table-body .fixed-table-loading {
   background: var(--dt-surface-card) !important;
 }

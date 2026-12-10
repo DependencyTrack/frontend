@@ -3,7 +3,7 @@
     <filter-bar
       toolbar-id="componentSearchToolbar"
       :add-filter-options="addFilterOptions"
-      :active-filter-count="activeFilterCount"
+      :active-filter-count="activeFilterCount + (searchText ? 1 : 0)"
       @show-filter="showFilter"
       @clear-all="clearAllFilters"
     >
@@ -16,16 +16,6 @@
         operator="contains"
         v-model="groupFilter"
         @dismiss="onFilterDismiss('group')"
-      />
-      <text-filter-pill
-        v-if="isFilterVisible('name')"
-        ref="filter_name"
-        :field-label="$t('message.name')"
-        field-name="name"
-        icon="fa-cube"
-        operator="contains"
-        v-model="nameFilter"
-        @dismiss="onFilterDismiss('name')"
       />
       <text-filter-pill
         v-if="isFilterVisible('version')"
@@ -178,45 +168,56 @@ export default {
     DateTimeRangeFilterPill,
   },
   beforeMount() {
-    const q = this.$route.query;
-    if (q.group_contains)
-      this.groupFilter = { operator: 'contains', value: q.group_contains };
-    if (q.name_contains)
-      this.nameFilter = { operator: 'contains', value: q.name_contains };
-    if (q.version_contains)
-      this.versionFilter = { operator: 'contains', value: q.version_contains };
-    if (q.purl_prefix)
-      this.purlFilter = { operator: 'starts_with', value: q.purl_prefix };
-    if (q.cpe) this.cpeFilter = { operator: 'equals', value: q.cpe };
-    if (q.swid_tag_id_contains)
-      this.swidTagIdFilter = {
-        operator: 'contains',
-        value: q.swid_tag_id_contains,
-      };
-    if (q.hash && q.hash_type)
-      this.hashFilter = { hashType: q.hash_type, hash: q.hash };
-    if (
-      q.package_artifact_published_since ||
-      q.package_artifact_published_before
-    ) {
-      this.publishedFilter = {
-        since: q.package_artifact_published_since
-          ? Number(q.package_artifact_published_since)
-          : null,
-        before: q.package_artifact_published_before
-          ? Number(q.package_artifact_published_before)
-          : null,
-      };
-    }
-    if (q.show_inactive === 'true') this.showInactive = true;
-    if (q.project_latest_version === 'true') this.onlyLatestVersion = true;
+    this.applyRouteFilters();
+    this.tableOptions.searchText = this.searchText ?? '';
   },
   methods: {
+    applyRouteFilters() {
+      const q = this.$route.query;
+      const searchText = q.name_contains?.trim() || null;
+      if (searchText !== this.searchText) {
+        const table = this.$refs.table?.$refs.table;
+        if (table) {
+          table.resetSearch(searchText ?? '');
+        } else {
+          this.searchText = searchText;
+        }
+      }
+      this.groupFilter = q.group_contains
+        ? { operator: 'contains', value: q.group_contains }
+        : null;
+      this.versionFilter = q.version_contains
+        ? { operator: 'contains', value: q.version_contains }
+        : null;
+      this.purlFilter = q.purl_prefix
+        ? { operator: 'starts_with', value: q.purl_prefix }
+        : null;
+      this.cpeFilter = q.cpe ? { operator: 'equals', value: q.cpe } : null;
+      this.swidTagIdFilter = q.swid_tag_id_contains
+        ? { operator: 'contains', value: q.swid_tag_id_contains }
+        : null;
+      this.hashFilter =
+        q.hash && q.hash_type ? { hashType: q.hash_type, hash: q.hash } : null;
+      this.publishedFilter =
+        q.package_artifact_published_since ||
+        q.package_artifact_published_before
+          ? {
+              since: q.package_artifact_published_since
+                ? Number(q.package_artifact_published_since)
+                : null,
+              before: q.package_artifact_published_before
+                ? Number(q.package_artifact_published_before)
+                : null,
+            }
+          : null;
+      this.showInactive = q.show_inactive === 'true';
+      this.onlyLatestVersion = q.project_latest_version === 'true';
+    },
     clearAllFilters() {
+      this.$refs.table?.$refs.table?.resetSearch('');
       this._clearing = true;
       try {
         this.groupFilter = null;
-        this.nameFilter = null;
         this.versionFilter = null;
         this.purlFilter = null;
         this.cpeFilter = null;
@@ -238,8 +239,7 @@ export default {
       const params = {};
       if (this.groupFilter && this.groupFilter.value)
         params.group_contains = this.groupFilter.value;
-      if (this.nameFilter && this.nameFilter.value)
-        params.name_contains = this.nameFilter.value;
+      if (this.searchText) params.name_contains = this.searchText;
       if (this.versionFilter && this.versionFilter.value)
         params.version_contains = this.versionFilter.value;
       if (this.purlFilter && this.purlFilter.value)
@@ -292,6 +292,20 @@ export default {
       }
     },
   },
+  watch: {
+    $route(newRoute, oldRoute) {
+      if (newRoute.path !== oldRoute.path) {
+        return;
+      }
+      if (common.sameQueryParams(this.buildUrlQueryParams(), newRoute.query)) {
+        return;
+      }
+      this.applyRouteFilters();
+    },
+    searchText() {
+      this.syncQueryParams();
+    },
+  },
   computed: {
     allFilterDefs() {
       return [
@@ -300,7 +314,6 @@ export default {
           label: this.$t('message.group'),
           icon: 'fa-archive',
         },
-        { name: 'name', label: this.$t('message.name'), icon: 'fa-cube' },
         {
           name: 'version',
           label: this.$t('message.version'),
@@ -365,7 +378,7 @@ export default {
     return {
       visibleColumns: [],
       groupFilter: null,
-      nameFilter: null,
+      searchText: null,
       versionFilter: null,
       purlFilter: null,
       cpeFilter: null,
@@ -559,6 +572,10 @@ export default {
       ],
       tableOptions: {
         toolbar: '#componentSearchToolbar',
+        search: true,
+        onSearch: (text) => {
+          this.searchText = text.trim() || null;
+        },
         showColumns: true,
         showRefresh: true,
         silentSort: false,

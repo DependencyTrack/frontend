@@ -1,19 +1,27 @@
-import { test, expect, login } from '../test.mjs';
+import { test, expect, login, componentSearch } from '../test.mjs';
 
-test('filter components by name with a filter pill', async ({ page }) => {
+test('search components by name', async ({ page }) => {
   await login(page);
-  await page.goto('components');
-  await page.getByRole('button', { name: 'Add Filter' }).click();
-  await page.getByRole('menuitem', { name: 'Name' }).click();
-  await page.getByLabel('Name contains').click();
-  await page.getByLabel('Name contains').fill('jackson-databind');
-  await page.getByRole('button', { name: 'Apply' }).click();
-
-  await expect(page.getByText('~ "jackson-databind"')).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'jackson-databind' }).first(),
-  ).toBeVisible();
+  await page.goto('components?group_contains=com.fasterxml.jackson');
+  await componentSearch(page, 'jackson-databind');
+  const databind = page.getByRole('link', { name: 'jackson-databind' }).first();
+  await expect(databind).toBeVisible();
   await expect(page.getByRole('link', { name: 'jackson-core' })).toHaveCount(0);
+
+  await page.reload();
+  const box = page.getByRole('searchbox', { name: 'Search' });
+  await expect(box).toHaveValue('jackson-databind');
+  await expect(databind).toBeVisible();
+
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Components' })
+    .click();
+  await expect(page).toHaveURL((url) => url.search === '');
+  await expect(box).toHaveValue('');
+  await expect(
+    page.getByRole('button', { name: 'Group ~ "com.fasterxml.jackson"' }),
+  ).toHaveCount(0);
 });
 
 test('move through a dropdown with the keyboard and close it', async ({
@@ -57,12 +65,26 @@ test('verify the hashes of a component', async ({ page }) => {
 
 test('clear a filter from its dropdown', async ({ page }) => {
   await login(page);
-  await page.goto('components?name_contains=jackson-databind');
-  await page.getByRole('button', { name: 'Name ~ "jackson-databind"' }).click();
+  await page.goto('components?group_contains=com.fasterxml.jackson');
+  await page
+    .getByRole('button', { name: 'Group ~ "com.fasterxml.jackson"' })
+    .click();
   await page.getByText('Clear', { exact: true }).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname.endsWith('/components') &&
-      !url.searchParams.has('name_contains'),
+      !url.searchParams.has('group_contains'),
   );
+});
+
+test('clear the search together with the filters', async ({ page }) => {
+  await login(page);
+  await page.goto(
+    'components?group_contains=com.fasterxml.jackson&name_contains=jackson-databind',
+  );
+  const box = page.getByRole('searchbox', { name: 'Search' });
+  await expect(box).toHaveValue('jackson-databind');
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.search === '');
+  await expect(box).toHaveValue('');
 });

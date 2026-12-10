@@ -84,25 +84,39 @@ export async function search(page, text, within = page) {
   await expect(loading).toHaveCount(0);
 }
 
+export async function clearSearch(within) {
+  await within.getByRole('button', { name: 'Clear Search' }).click();
+}
+
 export async function projectSearch(page, text) {
-  await addFilter(page, 'Name');
-  await page
-    .getByRole('textbox', { name: 'Name contains', exact: true })
-    .fill(text);
+  await nameSearch(page, '/api/v2/projects', text);
+}
+
+export async function componentSearch(page, text) {
+  await nameSearch(page, '/api/v2/components', text);
+}
+
+// An empty text clears the search.
+async function nameSearch(page, apiPath, text) {
+  const box = page.getByRole('searchbox', { name: 'Search' });
+  const loading = page
+    .getByText('Loading, please wait')
+    .filter({ visible: true });
+  await expect(box).toBeVisible();
+  await expect(loading).toHaveCount(0);
   const searched = page.waitForResponse((res) => {
     const url = new URL(res.url());
     return (
-      url.pathname === '/api/v2/projects' &&
-      url.searchParams.get('name_contains') === text
+      url.pathname === apiPath &&
+      (url.searchParams.get('name_contains') ?? '') === text
     );
   });
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await box.fill(text);
+  await box.press('Enter');
   await (await searched).finished();
-  await expect(
-    page.getByText('Loading, please wait').filter({ visible: true }),
-  ).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get('name_contains') === text,
+    (url) => (url.searchParams.get('name_contains') ?? '') === text,
   );
 }
 
