@@ -51,7 +51,7 @@
     "jquery": "4.1.0",
     "jquery-treegrid": "0.3.0",
     "lodash-es": "4.18.1",
-    "marked": "18.3.0",
+    "marked": "18.4.0",
     "oidc-client-ts": "3.5.0",
     "vue": "3.5.46",
     "vue-chartjs": "5.3.7",
