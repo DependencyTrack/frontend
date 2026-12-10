@@ -76,21 +76,19 @@ export default {
       const search = toolbar.querySelector(':scope > .search');
       const columns = toolbar.querySelector(':scope > .columns');
       if (!search && !columns) return;
+      const actions = filterBar.querySelector(':scope > .filter-bar-actions');
       [search, columns].filter(Boolean).forEach((el, index) => {
         el.style.setProperty('float', 'none', 'important');
         el.style.marginLeft = index === 0 ? 'auto' : '0.5rem';
         el.style.flexShrink = '0';
         el.style.alignSelf = 'flex-start';
-        el.querySelectorAll('.form-control').forEach((input) => {
-          input.classList.add('form-control-sm');
-        });
         el.querySelectorAll('.btn').forEach((btn) => {
           if (!btn.getAttribute('aria-label') && !btn.textContent.trim()) {
             const title = btn.getAttribute('title') || btn.getAttribute('name');
             if (title) btn.setAttribute('aria-label', title);
           }
         });
-        filterBar.appendChild(el);
+        filterBar.insertBefore(el, el === search ? actions : null);
       });
     },
     hasFilterValue(name) {

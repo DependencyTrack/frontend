@@ -15,20 +15,10 @@
     <filter-bar
       toolbar-id="projectsToolbar"
       :add-filter-options="addFilterOptions"
-      :active-filter-count="activeFilterCount"
+      :active-filter-count="activeFilterCount + (searchText ? 1 : 0)"
       @show-filter="showFilter"
-      @clear-all="clearAllFilters"
+      @clear-all="clearAll"
     >
-      <text-filter-pill
-        v-if="isFilterVisible('name')"
-        ref="filter_name"
-        :field-label="$t('message.name')"
-        field-name="name"
-        icon="fa-folder-open-o"
-        operator="contains"
-        v-model="nameFilter"
-        @dismiss="onFilterDismiss('name')"
-      />
       <text-filter-pill
         v-if="isFilterVisible('version')"
         ref="filter_version"
@@ -97,7 +87,7 @@
         <b-button-group :aria-label="$t('message.view')">
           <!-- aria-disabled instead of disabled keeps the button focusable and hoverable, so its reason can show. -->
           <b-button
-            variant="outline-primary"
+            variant="outline-secondary"
             class="py-1"
             :pressed="isTreeView"
             :aria-disabled="isTreeViewAllowed ? null : 'true'"
@@ -113,7 +103,7 @@
             >{{ $t('message.tree') }}</b-button
           >
           <b-button
-            variant="outline-primary"
+            variant="outline-secondary"
             class="py-1"
             :pressed="!isTreeView"
             @update:pressed="isTreeViewAllowed && (showFlatView = true)"
@@ -228,13 +218,21 @@ export default {
     }
     this.options.sortName = this.sortBy;
     this.options.sortOrder = this.sortDirection;
+    this.options.searchText = this.searchText ?? '';
   },
   methods: {
     applyRouteFilters() {
       const q = this.$route.query;
-      this.nameFilter = q.name_contains
-        ? { operator: 'contains', value: q.name_contains }
-        : null;
+      const searchText = q.name_contains?.trim() || null;
+      if (searchText !== this.searchText) {
+        const table = this.innerBootstrapTable();
+        // Let onSearch set searchText: setting it first re-renders the old rows in the new view mode.
+        if (table) {
+          table.resetSearch(searchText ?? '');
+        } else {
+          this.searchText = searchText;
+        }
+      }
       this.versionFilter = q.version_contains
         ? { operator: 'contains', value: q.version_contains }
         : null;
@@ -272,6 +270,10 @@ export default {
         this.ancestorFilter = null;
       }
     },
+    clearAll() {
+      this.innerBootstrapTable()?.resetSearch('');
+      this.clearAllFilters();
+    },
     initializeProjectCreateProjectModal: function () {
       EventBus.emit('initializeProjectCreateProjectModal');
     },
@@ -280,8 +282,8 @@ export default {
       if (!this.showInactive) {
         params.state = 'ACTIVE';
       }
-      if (this.nameFilter?.value) {
-        params.name_contains = this.nameFilter.value;
+      if (this.searchText) {
+        params.name_contains = this.searchText;
       }
       if (this.versionFilter?.value) {
         params.version_contains = this.versionFilter.value;
@@ -466,6 +468,9 @@ export default {
       }
       this.applyRouteFilters();
     },
+    searchText() {
+      this.refreshTable();
+    },
     showFlatView(value) {
       localStorage.setItem('ProjectListShowFlatView', value.toString());
     },
@@ -485,11 +490,6 @@ export default {
     },
     allFilterDefs() {
       return [
-        {
-          name: 'name',
-          label: this.$t('message.name'),
-          icon: 'fa-folder-open-o',
-        },
         {
           name: 'version',
           label: this.$t('message.version'),
@@ -538,9 +538,10 @@ export default {
       // A collection's tab lists its direct children either way, so the tree hides nothing there.
       return (
         !!this.uuid ||
-        !this.allFilterDefs.some(
-          ({ name }) => name !== 'showInactive' && this.hasFilterValue(name),
-        )
+        (!this.searchText &&
+          !this.allFilterDefs.some(
+            ({ name }) => name !== 'showInactive' && this.hasFilterValue(name),
+          ))
       );
     },
     isTreeView() {
@@ -552,7 +553,7 @@ export default {
     return {
       showProjectCreateProjectModal: false,
       showFlatView: localStorage.getItem('ProjectListShowFlatView') === 'true',
-      nameFilter: null,
+      searchText: null,
       versionFilter: null,
       classifierFilter: [],
       tagFilter: null,
@@ -754,6 +755,10 @@ export default {
         parentIdField: 'pid',
         treeShowField: 'name',
         toolbar: '#projectsToolbar',
+        search: true,
+        onSearch: (text) => {
+          this.searchText = text.trim() || null;
+        },
         onPostBody: () => this.onPostBody(),
         // onClickRow is used instead of a tree node's onExpand event, because onExpand does not pass any arguments and therefore makes it complicated to retrieve a row's data which is needed for fetching its children and appending the data
         onClickRow: (row, $element) => {

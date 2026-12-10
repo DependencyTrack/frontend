@@ -5,6 +5,7 @@ import {
   login,
   addFilter,
   chooseProjectView,
+  clearSearch,
   expandProject,
   pickOption,
   projectSearch,
@@ -69,7 +70,7 @@ test('show the metrics of a project in tooltips', async ({ page, api }) => {
   );
 });
 
-test('keep the flat view after clearing the project name filter', async ({
+test('keep the flat view after clearing the project search', async ({
   page,
 }) => {
   const { project } = seed();
@@ -79,8 +80,9 @@ test('keep the flat view after clearing the project name filter', async ({
   const flat = page.getByRole('button', { name: 'Flat', pressed: true });
   await expect(flat).toBeVisible();
   await projectSearch(page, project.name);
-  await page.getByRole('button', { name: 'Clear Name', exact: true }).click();
+  await clearSearch(page);
   await expect(page).toHaveURL((url) => !url.searchParams.has('name_contains'));
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Tree' })).toBeEnabled();
   await expect(flat).toBeVisible();
 });
@@ -101,6 +103,14 @@ test('combine project filters from the URL', async ({ page, api }) => {
   await expect(page.getByRole('link', { name: new RegExp(prefix) })).toHaveText(
     [matching],
   );
+  const box = page.getByRole('searchbox', { name: 'Search' });
+  await expect(box).toHaveValue(prefix);
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: 'Projects' })
+    .click();
+  await expect(page).toHaveURL((url) => url.search === '');
+  await expect(box).toHaveValue('');
 });
 
 test('paginate filtered projects and reset after clearing the filter', async ({
@@ -132,8 +142,7 @@ test('paginate filtered projects and reset after clearing the filter', async ({
   await previous.click();
   await expect(links).toHaveText(names.slice(0, 10));
   await next.click();
-  await page.getByRole('button', { name: 'Clear Name', exact: true }).click();
-  await expect(page).toHaveURL((url) => !url.searchParams.has('name_contains'));
+  await projectSearch(page, '');
   await expect(previous).toBeDisabled();
 });
 

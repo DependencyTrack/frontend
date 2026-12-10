@@ -23,8 +23,8 @@
       />
       <template #actions>
         <b-button
-          size="sm"
           variant="outline-primary"
+          class="py-1"
           :title="$t('message.add_component')"
           @click="showProjectAddComponentModal = true"
           v-permission:or="[
@@ -36,8 +36,8 @@
           {{ $t('message.add') }}
         </b-button>
         <b-button
-          size="sm"
           variant="outline-danger"
+          class="py-1"
           :disabled="selectedCount === 0"
           :title="
             selectedCount === 0
@@ -54,8 +54,8 @@
           {{ $t('message.remove') }}
         </b-button>
         <b-dropdown
-          size="sm"
           variant="outline-primary"
+          toggle-class="py-1"
           :title="$t('message.download_component')"
           v-permission="PERMISSIONS.VIEW_PORTFOLIO"
         >
