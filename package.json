@@ -46,7 +46,7 @@
     "bootstrap-vue-next": "1.4.0",
     "chart.js": "4.6.2",
     "codemirror": "6.0.2",
-    "dompurify": "3.5.0",
+    "dompurify": "3.5.1",
     "flexver": "1.1.1",
     "jquery": "4.1.0",
     "jquery-treegrid": "0.3.0",
