@@ -478,9 +478,11 @@ test('expand and collapse a parent project in the project tree', async ({
   await page.goto('projects');
   const parentRow = page.getByRole('row').filter({ hasText: parent.name });
   const childLink = page.getByRole('link', { name: child });
-  await parentRow.getByRole('cell').nth(1).click();
+  // The first cell after the selection checkbox and the name.
+  const toggle = parentRow.getByRole('cell').nth(2);
+  await toggle.click();
   await expect(childLink).toBeVisible();
-  await parentRow.getByRole('cell').nth(1).click();
+  await toggle.click();
   await expect(childLink).toBeHidden();
 });
 

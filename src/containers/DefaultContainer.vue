@@ -138,6 +138,12 @@ export default {
           permission: permissions.VIEW_PORTFOLIO,
         },
         {
+          name: this.$t('message.sbom_exports'),
+          url: '/sbom-exports',
+          icon: 'fa fa-file-archive-o',
+          permission: permissions.VIEW_PORTFOLIO,
+        },
+        {
           name: this.$t('message.components'),
           url: '/components',
           icon: 'fa fa-cubes',

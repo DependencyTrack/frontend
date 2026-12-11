@@ -71,6 +71,11 @@ const routes = [
   },
   { path: `${project}/epss`, landmark: tab(/Exploit Predictions/) },
   { path: `${project}/policyViolations`, landmark: tab(/Policy Violations/) },
+  {
+    path: 'sbom-exports',
+    landmark: column('Progress'),
+    title: () => 'SBOM Exports',
+  },
   { path: 'components', landmark: column('Package URL (PURL)') },
   {
     path: component,
