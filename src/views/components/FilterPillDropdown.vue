@@ -43,11 +43,9 @@
           <slot></slot>
         </div>
         <div class="filter-pill-footer" v-if="!autoApply">
-          <b-link
-            class="filter-pill-footer-clear"
-            @click.prevent="$emit('clear')"
-            >{{ $t('message.clear') }}</b-link
-          >
+          <b-link class="filter-pill-footer-clear" @click.prevent="clear">{{
+            $t('message.clear')
+          }}</b-link>
           <b-button
             variant="primary"
             size="sm"
@@ -64,7 +62,7 @@
       type="button"
       :title="$t('message.clear')"
       :aria-label="$t('message.clear') + ' ' + fieldLabel"
-      @click="$emit('clear')"
+      @click="clear"
     >
       <span class="fa fa-times-circle" aria-hidden="true"></span>
     </button>
@@ -104,6 +102,9 @@ export default {
     },
   },
   emits: ['show', 'clear', 'apply', 'dismiss', 'hide'],
+  inject: {
+    restoreFilterFocus: { default: () => () => {} },
+  },
   beforeUnmount() {
     this._destroying = true;
   },
@@ -115,10 +116,22 @@ export default {
       this.$refs.dropdown.hide();
     },
     onDropdownHide() {
-      if (!this.hasFilter && !this._destroying) {
-        this.$emit('dismiss');
-      }
+      // Focus outside means the user clicked elsewhere, and keeps it there.
+      const hadFocus = this.$el.contains(document.activeElement);
+      // Pills apply and then hide in one tick, so `hasFilter` is stale until the next render.
+      this.$nextTick(() => {
+        if (!this.hasFilter && !this._destroying) {
+          this.$emit('dismiss');
+          if (hadFocus) {
+            this.restoreFilterFocus();
+          }
+        }
+      });
       this.$emit('hide');
+    },
+    clear() {
+      this.$emit('clear');
+      this.restoreFilterFocus();
     },
     onEnter(event) {
       // Links and buttons handle Enter themselves. Applying as well would

@@ -25,7 +25,6 @@
 
 .btn-more-filters :deep(.dropdown-toggle) {
   border-radius: 20px;
-  border-style: dashed !important;
   font-size: 0.85rem;
 }
 
