@@ -3,7 +3,7 @@
     <div class="container">
       <b-row class="justify-content-center">
         <b-col md="8">
-          <b-card v-if="isWelcomeMessage" no-body class="p-4 m-0">
+          <b-card v-if="welcomeMessage" no-body class="p-4 m-0">
             <div>
               <p><span v-html="welcomeMessage" /></p>
             </div>
@@ -120,7 +120,6 @@ export default {
   data() {
     return {
       showInformationalModal: false,
-      isWelcomeMessage: true,
       welcomeMessage: '',
       loginError: '',
       input: {
@@ -132,23 +131,16 @@ export default {
       showLoginForm: false,
     };
   },
-  beforeMount() {
-    let enabled_url = `${this.$api.BASE_URL}/${this.$api.URL_CONFIG_PROPERTY}/public/general/welcome.message.enabled`;
-    axios
-      .get(enabled_url)
-      .then((response) => {
-        this.isWelcomeMessage = common.toBoolean(response.data.propertyValue);
-      })
-      .then(() => {
-        if (this.isWelcomeMessage) {
-          let message_url = `${this.$api.BASE_URL}/${this.$api.URL_CONFIG_PROPERTY}/public/general/welcome.message.html`;
-          axios.get(message_url).then((response) => {
-            this.welcomeMessage = DOMPurify.sanitize(
-              decodeURIComponent(response.data.propertyValue),
-            );
-          });
-        }
-      });
+  async beforeMount() {
+    const baseUrl = `${this.$api.BASE_URL}/${this.$api.URL_CONFIG_PROPERTY}/public/general`;
+    const enabled = await axios.get(`${baseUrl}/welcome.message.enabled`);
+    if (!common.toBoolean(enabled.data.propertyValue)) {
+      return;
+    }
+    const message = await axios.get(`${baseUrl}/welcome.message.html`);
+    this.welcomeMessage = DOMPurify.sanitize(
+      decodeURIComponent(message.data.propertyValue),
+    );
   },
   watch: {
     showLoginForm(shown) {
@@ -260,9 +252,6 @@ export default {
     },
     oidcLoginButtonText() {
       return this.$oidc.LOGIN_BUTTON_TEXT;
-    },
-    goToLogin() {
-      this.isWelcomeMessage = false;
     },
   },
   mounted() {
