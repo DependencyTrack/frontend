@@ -10,18 +10,6 @@
   color: var(--bs-primary);
 }
 
-.filter-pill-wrapper.filter-pill-active:hover,
-.filter-pill-wrapper.filter-pill-active:has(.show) {
-  background-color: var(--bs-primary);
-  border-color: var(--bs-primary);
-  color: var(--dt-on-accent);
-}
-
-.filter-pill-wrapper.filter-pill-active:hover .filter-pill-segment-value,
-.filter-pill-wrapper.filter-pill-active:has(.show) .filter-pill-segment-value {
-  color: inherit;
-}
-
 .filter-pill-wrapper :deep(.btn-outline-primary) {
   border-radius: 20px;
   font-size: 0.85rem;
@@ -31,13 +19,15 @@
 .filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary) {
   padding: 0;
   border: none !important;
+  border-radius: 20px 0 0 20px;
   background: transparent !important;
   color: inherit !important;
   box-shadow: none !important;
 }
 
-/* Restore visual feedback for dropdown-open / focus / active states */
-.filter-pill-wrapper.filter-pill-active :deep(.show > .btn-outline-primary),
+/* Fill only the part that opens the editor, so it reads apart from the clear button */
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:hover),
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary.show),
 .filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:focus),
 .filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:active) {
   background: var(--bs-primary) !important;
@@ -92,19 +82,23 @@
   border-left: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
 }
 
-.filter-pill-wrapper.filter-pill-active:hover
-  .filter-pill-segment
-  + .filter-pill-segment,
-.filter-pill-wrapper.filter-pill-active:hover .filter-pill-clear,
-.filter-pill-wrapper.filter-pill-active:has(.show)
-  .filter-pill-segment
-  + .filter-pill-segment,
-.filter-pill-wrapper.filter-pill-active:has(.show) .filter-pill-clear {
-  border-left-color: color-mix(in srgb, currentcolor 40%, transparent);
-}
-
 .filter-pill-segment-value {
   color: var(--bs-body-color);
+}
+
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:hover)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary.show)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:focus)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:active)
+  .filter-pill-segment-value {
+  color: inherit;
 }
 
 /* --- External clear button (sibling of b-dropdown) --- */
@@ -125,7 +119,7 @@
 .filter-pill-clear:hover,
 .filter-pill-clear:focus {
   background: var(--dt-hover);
-  opacity: 1;
+  color: var(--bs-body-color);
 }
 
 .filter-pill-clear:focus-visible {
@@ -133,20 +127,17 @@
   outline-offset: 1px;
 }
 
-.filter-pill-wrapper.filter-pill-active:hover .filter-pill-clear,
-.filter-pill-wrapper.filter-pill-active:has(.show) .filter-pill-clear {
-  color: inherit;
-}
-
 /* --- Clear segment (used by BooleanFilterPill) --- */
 
 .filter-pill-segment-clear {
+  border-radius: 0 20px 20px 0;
   cursor: pointer;
   opacity: 0.6;
 }
 
 .filter-pill-segment-clear:hover,
 .filter-pill-segment-clear:focus {
+  background: var(--dt-hover);
   opacity: 1;
 }
 
@@ -166,10 +157,4 @@
   border-radius: 20px;
   color: var(--bs-primary);
   white-space: nowrap;
-}
-
-.boolean-filter-pill:hover {
-  background-color: var(--bs-primary);
-  border-color: var(--bs-primary);
-  color: var(--dt-on-accent);
 }

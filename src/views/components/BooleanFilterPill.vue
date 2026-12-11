@@ -47,9 +47,13 @@ export default {
     },
   },
   emits: ['update:modelValue'],
+  inject: {
+    restoreFilterFocus: { default: () => () => {} },
+  },
   methods: {
     clearFilter() {
       this.$emit('update:modelValue', false);
+      this.restoreFilterFocus();
     },
   },
 };

@@ -339,6 +339,63 @@ test('filter projects by tags', async ({ page, api }) => {
   await expect(untagged).toBeHidden();
 });
 
+test('show filters in the order they were added', async ({ page }) => {
+  await login(page);
+  await page.goto('projects');
+  await addFilter(page, 'Tags');
+  const tags = page.getByRole('textbox', { name: 'Tags' });
+  await tags.fill('a');
+  await tags.press('Enter');
+  await addFilter(page, 'Version');
+  const version = page.getByRole('textbox', { name: 'Version contains' });
+  await version.fill('1');
+  await version.press('Enter');
+
+  await expect(
+    page
+      .getByRole('toolbar', { name: 'Filters' })
+      .getByRole('button', { name: /^(Add filter|Tags|Version|Clear all)/ }),
+  ).toHaveText([/Add filter/, /Tags/, /Version/, /Clear all/]);
+});
+
+test('move focus to the add button when a filter goes away', async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto('projects');
+  const add = page.getByRole('button', { name: 'Add filter' });
+
+  await addFilter(page, 'Version');
+  await page.getByRole('textbox', { name: 'Version contains' }).press('Escape');
+  await expect(add).toBeFocused();
+
+  await addFilter(page, 'Version');
+  await expect(
+    page.getByRole('textbox', { name: 'Version contains' }),
+  ).toBeFocused();
+  await page.getByText('Portfolio Vulnerabilities').click();
+  await expect(page.getByRole('button', { name: /^Version/ })).toBeHidden();
+  await expect(add).not.toBeFocused();
+
+  await addFilter(page, 'Version');
+  const version = page.getByRole('textbox', { name: 'Version contains' });
+  await version.fill('1');
+  await version.press('Enter');
+  await expect(page.getByRole('button', { name: /^Version ~/ })).toBeVisible();
+  await expect(add).not.toBeFocused();
+  await page.getByRole('button', { name: 'Clear Version' }).click();
+  await expect(add).toBeFocused();
+
+  await addFilter(page, 'Show inactive');
+  await page.getByRole('button', { name: 'Clear Show inactive' }).click();
+  await expect(add).toBeFocused();
+
+  await addFilter(page, 'Show inactive');
+  await addFilter(page, 'Only latest');
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+  await expect(add).toBeFocused();
+});
+
 test('show inactive and only the latest projects, then clear all', async ({
   page,
   api,
