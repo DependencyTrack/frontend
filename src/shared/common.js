@@ -213,6 +213,24 @@ $common.formatAnalyzerLabel = function formatAnalyzerLabel(
 };
 
 /**
+ * Formats an external reference URL as an anchor tag, sanitizing the URI for a
+ * double-quoted href attribute without double-encoding existing percent-encoded
+ * sequences.
+ */
+$common.formatExternalReferenceLink = function formatExternalReferenceLink(
+  value,
+) {
+  const rawUrl = $common.valueWithDefault(value, '');
+  if (!rawUrl) {
+    return '';
+  }
+  const sanitizedUrl = xssFilters
+    .uriInDoubleQuotedAttr(rawUrl)
+    .replace(/%25([0-9a-fA-F]{2})/g, '%$1');
+  return `<a href="${sanitizedUrl}">${xssFilters.inHTMLData(rawUrl)}</a>`;
+};
+
+/**
  * Given the source of a vulnerability (vulnSource) and the vulnerabilities identifier, create
  * a value object which also contains the proper name of the source and the URL to the vulnerability
  * hosted by the source.
@@ -764,6 +782,7 @@ export default {
   formatCweLabel: $common.formatCweLabel,
   formatCweShortLabel: $common.formatCweShortLabel,
   formatAnalyzerLabel: $common.formatAnalyzerLabel,
+  formatExternalReferenceLink: $common.formatExternalReferenceLink,
   resolveSourceVulnInfo: $common.resolveSourceVulnInfo,
   resolveVulnAliases: $common.resolveVulnAliases,
   makeAnalysisStateLabelFormatter: $common.makeAnalysisStateLabelFormatter,
