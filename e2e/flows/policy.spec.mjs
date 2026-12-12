@@ -164,6 +164,48 @@ test('show the conditions of a policy in its row details', async ({
   );
 });
 
+test('show the conditions of a policy read-only to a user who may only read policies', async ({
+  page,
+  api,
+}) => {
+  const policy = uniqueName('e2e-policy');
+  const { uuid } = await api.send('PUT', '/v1/policy', {
+    name: policy,
+    operator: 'ANY',
+    violationState: 'INFO',
+  });
+  await api.send('PUT', `/v1/policy/${uuid}/condition`, {
+    subject: 'PACKAGE_URL',
+    operator: 'MATCHES',
+    value: 'pkg:maven/com.example/e2e',
+  });
+  const username = uniqueName('e2e-user');
+  await api.send('PUT', '/v1/user/managed', {
+    username,
+    fullname: username,
+    email: `${username}@example.com`,
+    newPassword: 'password',
+    confirmPassword: 'password',
+  });
+  for (const permission of ['VIEW_PORTFOLIO', 'POLICY_MANAGEMENT_READ']) {
+    await api.send('POST', `/v1/permission/${permission}/user/${username}`);
+  }
+
+  await login(page, username, 'password');
+  await page.goto('policy/policies');
+  await search(page, policy);
+  await page.getByRole('cell', { name: policy }).click();
+  const subject = page.getByLabel('Subject');
+  const value = page.getByLabel('Value');
+  await expect(subject).toBeVisible();
+  await expect(subject).toHaveValue('PACKAGE_URL');
+  await expect(subject).toBeDisabled();
+  await expect(value).toBeVisible();
+  await expect(value).toHaveValue('pkg:maven/com.example/e2e');
+  await expect(value).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Update' })).toBeHidden();
+});
+
 test('search the license of a license condition', async ({ page, api }) => {
   const policy = uniqueName('e2e-policy');
   const { uuid } = await api.send('PUT', '/v1/policy', {
