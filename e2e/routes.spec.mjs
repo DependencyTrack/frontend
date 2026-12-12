@@ -57,19 +57,18 @@ const routes = [
   },
   {
     path: `${project}/findings`,
-    landmark: inTab(/Audit Vulnerabilities/, link('jackson-databind')),
+    landmark: inTab(/Findings/, link('jackson-databind')),
   },
   {
     path: `${project}/findings/:vulnUuid`,
-    landmark: inTab(/Audit Vulnerabilities/, vulnIdLink),
+    landmark: inTab(/Findings/, vulnIdLink),
     allow: [noAnalysis],
   },
   {
     path: `${project}/findings/:component/:vulnUuid`,
-    landmark: tab(/Audit Vulnerabilities/),
+    landmark: tab(/Findings/),
     allow: [noAnalysis],
   },
-  { path: `${project}/epss`, landmark: tab(/Exploit Predictions/) },
   { path: `${project}/policyViolations`, landmark: tab(/Policy Violations/) },
   { path: 'components', landmark: column('Package URL (PURL)') },
   {

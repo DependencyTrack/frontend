@@ -37,7 +37,18 @@
       <span v-if="primaryScore"
         >{{ primaryScore.label }} {{ primaryScore.score }}</span
       >
-      <span v-if="epss">{{ $t('message.epss') }} {{ epss }}</span>
+      <span v-if="epss"
+        >{{ $t('message.epss') }} {{ epss.score }}
+        <template v-if="epss.percentile">
+          <span
+            v-b-tooltip.hover.bottom="epss.percentile.long"
+            aria-hidden="true"
+            >({{ epss.percentile.short }})</span
+          ><span class="visually-hidden"
+            >({{ epss.percentile.long }})</span
+          ></template
+        ></span
+      >
       <kev-cell
         v-if="vulnerability.isKev"
         :source="vulnerability.source"
@@ -147,6 +158,7 @@
 
 <script>
 import common from '@/shared/common';
+import { formatEpss } from '@/shared/epss';
 import permissionsMixin from '@/mixins/permissionsMixin';
 import AuditPanel from '@/views/components/AuditPanel.vue';
 import CopyToClipboardButton from '@/views/components/CopyToClipboardButton.vue';
@@ -276,27 +288,7 @@ export default {
     },
     epss() {
       const { epssScore, epssPercentile } = this.vulnerability;
-      if (epssScore == null) {
-        return null;
-      }
-      const score = epssScore.toLocaleString(this.$i18n.locale, {
-        style: 'percent',
-        maximumFractionDigits: 2,
-      });
-      if (epssPercentile == null) {
-        return score;
-      }
-      // Ordinal suffixes are English-only, so a translation of epss_score_percentile still gets "90th".
-      const suffixes = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
-      // 0.29 * 100 is 28.999...
-      const percentile = Math.floor(epssPercentile * 100 + 1e-9);
-      const ordinal = new Intl.PluralRules('en', { type: 'ordinal' }).select(
-        percentile,
-      );
-      return this.$t('message.epss_score_percentile', {
-        score,
-        percentile: percentile + suffixes[ordinal],
-      });
+      return formatEpss(epssScore, epssPercentile, this.$t, this.$i18n.locale);
     },
     longDescription() {
       return this.vulnerability.description?.length > 300;

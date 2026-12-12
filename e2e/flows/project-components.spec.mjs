@@ -71,7 +71,7 @@ test('show a latest version with a quote in its tooltip', async ({ page }) => {
   await page
     .getByRole('row')
     .filter({ hasText: 'jackson-core' })
-    .locator('.fa-exclamation-triangle')
+    .getByText('2.13.2')
     .hover();
   await expect(page.getByRole('tooltip')).toContainText(latest);
 });

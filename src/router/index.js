@@ -160,7 +160,7 @@ function configRoutes() {
           },
         },
         {
-          path: 'projects/:uuid/:tab(overview|components|collectionprojects|services|dependencyGraph|findings|epss|policyViolations)?',
+          path: 'projects/:uuid/:tab(overview|components|collectionprojects|services|dependencyGraph|findings|policyViolations)?',
           name: 'Project',
           props: (route) => ({ uuid: route.params.uuid }),
           component: Project,
@@ -200,6 +200,10 @@ function configRoutes() {
             sectionName: 'Projects',
             permissions: ['VIEW_PORTFOLIO'],
           },
+        },
+        {
+          path: 'projects/:uuid/epss',
+          redirect: ({ params: { uuid } }) => `/projects/${uuid}/findings`,
         },
         {
           path: 'projects/:uuid/findings/:component/:vulnerability',

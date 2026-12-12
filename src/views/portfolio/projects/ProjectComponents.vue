@@ -11,7 +11,7 @@
         v-if="isFilterVisible('onlyOutdated')"
         :field-label="$t('message.outdated')"
         field-name="onlyOutdated"
-        icon="fa-exclamation-triangle"
+        icon="fa-arrow-circle-up"
         v-model="onlyOutdated"
       />
       <boolean-filter-pill
@@ -87,7 +87,7 @@
 </template>
 
 <script>
-import { compareVersions } from '@/shared/utils';
+import { formatComponentVersion } from '@/shared/componentVersion';
 import ComponentOccurrenceListModal from '@/views/portfolio/projects/ComponentOccurrenceListModal.vue';
 import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal.vue';
 import ModalLinkCell from '@/views/components/ModalLinkCell.vue';
@@ -226,7 +226,7 @@ export default {
           name: 'onlyOutdated',
           label: this.$t('message.outdated'),
           description: this.$t('message.only_outdated_tooltip'),
-          icon: 'fa-exclamation-triangle',
+          icon: 'fa-arrow-circle-up',
         },
       ];
       if (this.project && this.project.directDependencies) {
@@ -301,38 +301,12 @@ export default {
           field: 'version',
           sortable: false,
           visible: initialColumnVisible('version'),
-          formatter: (value, row) => {
-            const latest =
-              row.package_metadata && row.package_metadata.latest_version
-                ? row.package_metadata.latest_version
-                : null;
-            if (latest) {
-              const cmp = compareVersions(latest, row.version);
-              if (cmp > 0) {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Outdated component. Current version is: ' +
-                  xssFilters.inDoubleQuotedAttr(latest) +
-                  '"><i class="fa fa-exclamation-triangle status-warning" aria-hidden="true"></i></span></span>'
-                );
-              } else if (cmp < 0) {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Unstable component. Current stable version is: ' +
-                  xssFilters.inDoubleQuotedAttr(latest) +
-                  '"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></span></span>'
-                );
-              }
-              return (
-                '<span class="d-flex justify-content-between gap-1">' +
-                xssFilters.inHTMLData(row.version) +
-                '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Component version is the latest available from the configured repositories"><i class="fa fa-check status-passed" aria-hidden="true"></i></span></span>'
-              );
-            }
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (value, row) =>
+            formatComponentVersion(
+              value,
+              row.package_metadata?.latest_version,
+              this.$t,
+            ),
         },
         {
           title: this.$t('message.published'),

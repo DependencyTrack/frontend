@@ -764,3 +764,11 @@ p a:not([class]),
 .markdown a {
   text-decoration: underline;
 }
+
+.version-flag {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+.version-flag-outdated {
+  text-decoration-style: wavy;
+}
