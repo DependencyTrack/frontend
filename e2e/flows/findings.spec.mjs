@@ -8,6 +8,7 @@ import {
   auditSearch,
   dismissNextDialog,
   clickBehindOverlay,
+  filterFrom,
 } from '../test.mjs';
 
 // The seeded finding has no analysis until a test saves one.
@@ -48,7 +49,7 @@ async function openFindingFromComponents(page) {
   const { project, vulnId } = seed();
   await login(page);
   await page.goto(`projects/${project.uuid}/components`);
-  await page.getByRole('tab', { name: /Audit Vulnerabilities/ }).click();
+  await page.getByRole('tab', { name: /Findings/ }).click();
   await search(page, vulnId);
   await page.getByRole('row').filter({ hasText: vulnId }).press('Enter');
   return page.getByRole('dialog', { name: vulnId });
@@ -86,7 +87,7 @@ test('open a project component and finding', async ({ page }) => {
       .filter({ hasText: 'jackson-core' }),
   ).toBeVisible();
 
-  await page.getByRole('tab', { name: /Audit Vulnerabilities/ }).click();
+  await page.getByRole('tab', { name: /Findings/ }).click();
   await search(page, vulnId);
   await page
     .getByRole('tabpanel')
@@ -200,7 +201,7 @@ test('keep an unsaved analysis when declining to discard it', async ({
     page
       .getByRole('row')
       .filter({ hasText: 'E2E-COPY' })
-      .getByRole('cell', { name: 'com.fasterxml.jackson.core' }),
+      .getByRole('cell', { name: 'Critical' }),
   );
   await dismissed;
   await expect(drawer).toHaveAccessibleName(new RegExp(seed().vulnId));
@@ -287,7 +288,7 @@ test('close a finding by clicking outside it', async ({ page }) => {
     page
       .getByRole('row')
       .filter({ hasText: 'E2E-COPY' })
-      .getByRole('cell', { name: 'com.fasterxml.jackson.core' }),
+      .getByRole('cell', { name: 'Critical' }),
   );
   await expect(drawer).toBeHidden();
 });
@@ -404,12 +405,105 @@ test('keep focus on the finding when the table reloads after closing it', async 
   await expect(row).toBeFocused();
 });
 
+test('show an outdated component version next to its name', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/finding/project/**', async (route) => {
+    const response = await route.fetch();
+    const findings = await response.json();
+    for (const finding of findings) {
+      finding.component.latestVersion = '99.0';
+    }
+    await route.fulfill({ response, json: findings });
+  });
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: vulnId })
+      .getByRole('cell', { name: /jackson-databind.*2\.13\.2\.2.*outdated/i }),
+  ).toBeVisible();
+});
+
+test('show no analysis state for an unanalyzed finding', async ({ page }) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  const row = page.getByRole('row').filter({ hasText: vulnId });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('null');
+});
+
+test('mark a suppressed finding in the table', async ({ page }) => {
+  // Stands in for a suppressed finding, which needs a saved analysis.
+  await page.route('**/api/v1/finding/project/**', async (route) => {
+    const response = await route.fetch();
+    const findings = (await response.json()).map((finding) => ({
+      ...finding,
+      analysis: { state: 'NOT_AFFECTED', isSuppressed: true },
+    }));
+    await route.fulfill({ response, json: findings });
+  });
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  const row = page.getByRole('row', { name: new RegExp(vulnId) });
+  await expect(row).toHaveAccessibleName(/Suppressed/);
+  await expect(row.getByRole('img', { name: 'Suppressed' })).toBeVisible();
+});
+
+test('show the EPSS score of a finding', async ({ page }) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  const cell = page
+    .getByRole('row')
+    .filter({ hasText: vulnId })
+    .getByRole('cell', { name: '50% (90th percentile)', exact: true });
+  await cell.getByText('(P90)', { exact: true }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('90th percentile');
+});
+
+test('keep findings at or above a minimum EPSS score', async ({ page }) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await filterFrom(page, 'EPSS (%)', 40);
+  await search(page, vulnId);
+  await expect(page.getByRole('row').filter({ hasText: vulnId })).toBeVisible();
+});
+
+test('keep hiding findings below a minimum EPSS score after a reload', async ({
+  page,
+}) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await filterFrom(page, 'EPSS (%)', 60);
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'EPSS (%) ≥ 60' }),
+  ).toBeVisible();
+  await search(page, vulnId);
+  await expect(page.getByText('No matching records found')).toBeVisible();
+});
+
 test('show the vulnerability next to its analysis', async ({ page }) => {
   const { vulnId, vulnRecommendation } = seed();
   const drawer = await openSeededFinding(page);
   const analysis = drawer.getByRole('tabpanel', { name: 'Analysis' });
   await expect(analysis).toContainText('CVSS v4.0 9.3');
-  await expect(analysis).toContainText('EPSS 50% (90th percentile)');
+  await expect(analysis).toMatchAriaSnapshot(
+    '- text: /EPSS 50% \\(90th percentile\\)/',
+  );
+  await analysis.getByText('(P90)', { exact: true }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('90th percentile');
   await expect(analysis.getByRole('button', { name: 'KEV' })).toBeVisible();
   for (const alias of [`CVE-${vulnId}`, `GHSA-${vulnId}`]) {
     await expect(analysis.getByRole('link', { name: alias })).toBeVisible();
@@ -661,6 +755,18 @@ test('open a finding from its old link', async ({ page }) => {
   );
   await expect(page.getByRole('dialog', { name: vulnId })).toBeVisible();
   await expect(page).toHaveURL(findingLink(seed()));
+});
+
+test('open the findings from an old exploit predictions link', async ({
+  page,
+}) => {
+  const { project } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/epss`);
+  await expect(
+    page.getByRole('tab', { name: /Findings/, selected: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`projects/${project.uuid}/findings`);
 });
 
 test('select a linked finding in the table', async ({ page }) => {

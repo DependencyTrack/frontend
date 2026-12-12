@@ -2,7 +2,6 @@ import { seed } from '../api.mjs';
 import { test, expect, login, chooseProjectView } from '../test.mjs';
 
 const findings = (s) => `api/v1/finding/project/${s.project.uuid}?suppressed=`;
-const epss = (s) => `api/v1/finding/project/${s.project.uuid}?epssFrom=0`;
 
 const switches = [
   {
@@ -27,20 +26,6 @@ const pills = [
     url: (s) => `projects/${s.project.uuid}/findings`,
     label: 'KEV',
     table: findings,
-    param: 'isKev=true',
-  },
-  {
-    view: 'project exploit predictions',
-    url: (s) => `projects/${s.project.uuid}/epss`,
-    label: 'Show suppressed findings',
-    table: epss,
-    param: 'suppressed=true',
-  },
-  {
-    view: 'project exploit predictions',
-    url: (s) => `projects/${s.project.uuid}/epss`,
-    label: 'KEV',
-    table: epss,
     param: 'isKev=true',
   },
   {

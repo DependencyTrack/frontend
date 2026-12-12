@@ -373,16 +373,9 @@
       </b-tab>
       <b-tab ref="findings" v-if="isShowFindings" @click="routeTo('findings')">
         <template v-slot:title>
-          <i class="fa fa-tasks"></i> {{ $t('message.audit_vulnerabilities') }}
+          <i class="fa fa-tasks"></i> {{ $t('message.findings') }}
         </template>
         <project-findings :key="this.uuid" :uuid="this.uuid" />
-      </b-tab>
-      <b-tab ref="epss" v-if="isShowFindings" @click="routeTo('epss')">
-        <template v-slot:title
-          ><i class="fa fa-tasks"></i>
-          {{ $t('message.exploit_predictions') }}</template
-        >
-        <project-epss :key="this.uuid" :uuid="this.uuid" />
       </b-tab>
       <b-tab
         ref="policyviolations"
@@ -451,7 +444,6 @@ import ProjectUploadVexModal from './ProjectUploadVexModal.vue';
 import ProjectExportModal from './ProjectExportModal.vue';
 import ProjectFindings from './ProjectFindings.vue';
 import ProjectPolicyViolations from './ProjectPolicyViolations.vue';
-import ProjectEpss from './ProjectEpss.vue';
 import ExternalReferencesDropdown from '../../components/ExternalReferencesDropdown.vue';
 
 export default {
@@ -472,7 +464,6 @@ export default {
     ProjectServices,
     ProjectDashboard,
     SeverityCircles,
-    ProjectEpss,
     ExternalReferencesDropdown,
   },
   props: {

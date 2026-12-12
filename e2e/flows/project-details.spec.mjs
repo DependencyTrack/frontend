@@ -241,9 +241,7 @@ test('load the findings of a project only when opening their tab', async ({
   const loaded = page.waitForRequest((req) =>
     req.url().includes('/api/v1/finding/project/'),
   );
-  await page
-    .getByRole('tab', { name: 'Audit Vulnerabilities', exact: true })
-    .click();
+  await page.getByRole('tab', { name: 'Findings', exact: true }).click();
   await loaded;
 });
 

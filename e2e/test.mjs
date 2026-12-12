@@ -125,6 +125,12 @@ export async function addFilter(page, name) {
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
+export async function filterFrom(page, label, from) {
+  await addFilter(page, label);
+  await page.getByRole('spinbutton', { name: 'From' }).fill(String(from));
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+}
+
 export async function expandProject(page, name) {
   await page
     .getByRole('row')
