@@ -327,9 +327,10 @@ export default {
           sortable: true,
           formatter: (_value, row) => {
             if (row.component) {
-              let url = xssFilters.uriInUnQuotedAttr(
-                '../../../components/' + row.component.uuid,
-              );
+              const { href } = this.$router.resolve({
+                name: 'Component',
+                params: { uuid: row.component.uuid },
+              });
               let name = common.concatenateComponentName(
                 null,
                 row.component.name,
@@ -342,7 +343,7 @@ export default {
                   row.component.uuid,
                 ) +
                 ' ' +
-                `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`
+                `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`
               );
             } else {
               return '';
@@ -353,16 +354,17 @@ export default {
           title: this.$t('message.project_name'),
           field: 'project.name',
           sortable: true,
-          formatter(_value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../projects/' + row.project.uuid,
-            );
+          formatter: (_value, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Project',
+              params: { uuid: row.project.uuid },
+            });
             let name = common.concatenateComponentName(
               null,
               row.project.name,
               row.project.version,
             );
-            return `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`;
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`;
           },
         },
         {
@@ -394,18 +396,20 @@ export default {
           field: 'component.license',
           sortable: true,
           visible: false,
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (
               Object.prototype.hasOwnProperty.call(
                 row.component,
                 'resolvedLicense',
               )
             ) {
-              let licenseurl =
-                '../../../licenses/' + row.component.resolvedLicense.licenseId;
+              const { href } = this.$router.resolve({
+                name: 'License',
+                params: { licenseId: row.component.resolvedLicense.licenseId },
+              });
               return (
                 '<a href="' +
-                licenseurl +
+                xssFilters.inDoubleQuotedAttr(href) +
                 '">' +
                 xssFilters.inHTMLData(row.component.resolvedLicense.licenseId) +
                 '</a>'

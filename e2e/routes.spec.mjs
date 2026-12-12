@@ -1,4 +1,4 @@
-import { seed } from './api.mjs';
+import { APP_URL, seed } from './api.mjs';
 import { test, expect, login } from './test.mjs';
 
 const heading = (name) => (main) => main.getByRole('heading', { name });
@@ -428,6 +428,56 @@ test.describe('authenticated', () => {
       'BOM Formats - Configuration - Dependency-Track',
     );
   });
+});
+
+// Serves the app under /ctx/ the way nginx does for BASE_PATH=/ctx/.
+async function serveUnderContextPath(page) {
+  await page.route(`${APP_URL}/ctx/**`, async (route) => {
+    const url = new URL(route.request().url());
+    url.pathname = url.pathname.replace(/^\/ctx/, '');
+    if (route.request().resourceType() !== 'document') {
+      await route.continue({ url: url.href });
+      return;
+    }
+    const response = await route.fetch({ url: url.href });
+    const body = (await response.text()).replace(
+      '<base href=/ >',
+      '<base href=/ctx/ >',
+    );
+    await route.fulfill({ response, body });
+  });
+}
+
+test.describe('under a context path', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+    await serveUnderContextPath(page);
+  });
+
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+  for (const route of routes) {
+    test(`${route.path} links stay below it`, async ({ page, problems }) => {
+      route.allow?.forEach((pattern) => problems.allow(pattern));
+      await page.goto(`ctx/${resolve(route.path)}`);
+      await expect(
+        route.landmark(page.getByRole('main'), seed()).first(),
+      ).toBeVisible();
+      // eslint-disable-next-line playwright/no-networkidle -- Table rows with links can render after the landmark.
+      await page.waitForLoadState('networkidle');
+      const outside = await page.locator('a[href]').evaluateAll((links) =>
+        links
+          .map((link) => new URL(link.href))
+          .filter(
+            (url) =>
+              url.origin === location.origin &&
+              !url.pathname.startsWith('/ctx/'),
+          )
+          .map((url) => url.pathname),
+      );
+      expect(outside).toEqual([]);
+    });
+  }
 });
 
 test('login', async ({ page }) => {

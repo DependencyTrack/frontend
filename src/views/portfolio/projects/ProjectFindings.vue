@@ -135,13 +135,14 @@ export default {
           field: 'component.name',
           sortable: true,
           formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../components/' + row.component.uuid,
-            );
+            const { href } = this.$router.resolve({
+              name: 'Component',
+              params: { uuid: row.component.uuid },
+            });
             return (
               dependencyGraphLink(this.$router, this.uuid, row.component.uuid) +
               ' ' +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>` +
+              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>` +
               ' ' +
               formatComponentVersion(
                 row.component.version,
@@ -164,16 +165,14 @@ export default {
           title: this.$t('message.vulnerability'),
           field: 'vulnerability.vulnId',
           sortable: true,
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../vulnerabilities/' +
-                row.vulnerability.source +
-                '/' +
-                encodeURIComponent(value),
-            );
+          formatter: (value, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Vulnerability',
+              params: { source: row.vulnerability.source, vulnId: value },
+            });
             return (
               common.formatSourceLabel(row.vulnerability.source) +
-              ` <a href="${url}">${xssFilters.inHTMLData(value)}</a>`
+              ` <a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
         },
@@ -181,7 +180,7 @@ export default {
           title: this.$t('message.aliases'),
           field: 'vulnerability.aliases',
           visible: false,
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (typeof value !== 'undefined') {
               let label = '';
               const aliases = common.resolveVulnAliases(
@@ -190,15 +189,13 @@ export default {
               );
               for (let i = 0; i < aliases.length; i++) {
                 let alias = aliases[i];
-                let url = xssFilters.uriInUnQuotedAttr(
-                  '../../../vulnerabilities/' +
-                    alias.source +
-                    '/' +
-                    encodeURIComponent(alias.vulnId),
-                );
+                const { href } = this.$router.resolve({
+                  name: 'Vulnerability',
+                  params: { source: alias.source, vulnId: alias.vulnId },
+                });
                 label +=
                   common.formatSourceLabel(alias.source) +
-                  ` <a href="${url}">${xssFilters.inHTMLData(
+                  ` <a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(
                     alias.vulnId,
                   )}</a>`;
                 if (i < aliases.length - 1) label += '<br/><br/>';

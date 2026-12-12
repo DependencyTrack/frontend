@@ -285,13 +285,14 @@ export default {
           sortable: true,
           visible: initialColumnVisible('name'),
           formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../components/' + row.uuid,
-            );
+            const { href } = this.$router.resolve({
+              name: 'Component',
+              params: { uuid: row.uuid },
+            });
             return (
               dependencyGraphLink(this.$router, this.uuid, row.uuid) +
               ' ' +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
+              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
         },
@@ -382,13 +383,15 @@ export default {
           field: 'license',
           sortable: false,
           visible: initialColumnVisible('license'),
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (row.resolved_license) {
-              const licenseurl =
-                '../../../licenses/' + row.resolved_license.license_id;
+              const { href } = this.$router.resolve({
+                name: 'License',
+                params: { licenseId: row.resolved_license.license_id },
+              });
               return (
                 '<a href="' +
-                licenseurl +
+                xssFilters.inDoubleQuotedAttr(href) +
                 '">' +
                 xssFilters.inHTMLData(row.resolved_license.license_id) +
                 '</a>'

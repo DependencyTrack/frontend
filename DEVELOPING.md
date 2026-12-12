@@ -45,7 +45,14 @@ HTML built from API data or user input is an XSS vector.
 Pass HTML to `v-html` only after sanitizing it with [DOMPurify](https://github.com/cure53/DOMPurify).
 Formatters for bootstrap-table return HTML strings,
 so escape every value they interpolate with the matching [`xss-filters`](https://github.com/yahoo/xss-filters) function,
-e.g. `inHTMLData` for text and `uriInUnQuotedAttr` for URLs.
+e.g. `inHTMLData` for text, `uriInUnQuotedAttr` for external URLs,
+and `inDoubleQuotedAttr` for router-resolved hrefs, which the `uri*` filters would encode a second time.
+
+### In-App Links from Named Routes
+
+The app can be served under a context path, e.g. `/dtrack/` via `BASE_PATH`.
+Relative and absolute path strings drop it, so links built from them break when opened in a new tab or copied.
+Build in-app links from named routes instead: `:to` in templates, and `router.resolve(...).href` in formatters.
 
 ## Install
 

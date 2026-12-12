@@ -127,9 +127,10 @@ export default {
           sortable: true,
           formatter: (_value, row) => {
             if (row.component) {
-              let url = xssFilters.uriInUnQuotedAttr(
-                '../../../components/' + row.component.uuid,
-              );
+              const { href } = this.$router.resolve({
+                name: 'Component',
+                params: { uuid: row.component.uuid },
+              });
               let name = common.concatenateComponentName(
                 null,
                 row.component.name,
@@ -142,7 +143,7 @@ export default {
                   row.component.uuid,
                 ) +
                 ' ' +
-                `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`
+                `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`
               );
             } else {
               return '';

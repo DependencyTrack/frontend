@@ -57,8 +57,8 @@ export default {
             const href = router.resolve({
               name: 'Project',
               params: { uuid: row.uuid },
-            }).fullPath;
-            return `<a href="${href}">${xssFilters.inHTMLData(value)}</a>`;
+            }).href;
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`;
           },
         },
         {

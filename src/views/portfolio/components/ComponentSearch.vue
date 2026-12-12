@@ -412,11 +412,14 @@ export default {
           sortable: true,
           visible: initialColumnVisible('name'),
           formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr('../components/' + row.uuid);
+            const { href } = this.$router.resolve({
+              name: 'Component',
+              params: { uuid: row.uuid },
+            });
             return (
               dependencyGraphLink(this.$router, row.project.uuid, row.uuid) +
               ' ' +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
+              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
         },
@@ -490,16 +493,17 @@ export default {
           field: 'project.name',
           sortable: false,
           visible: initialColumnVisible('project.name'),
-          formatter(_, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../projects/' + row.project.uuid,
-            );
+          formatter: (_, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Project',
+              params: { uuid: row.project.uuid },
+            });
             let name = common.concatenateComponentName(
               null,
               row.project.name,
               row.project.version,
             );
-            return `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`;
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`;
           },
         },
         {
@@ -507,16 +511,16 @@ export default {
           field: 'resolved_license.license_id',
           sortable: false,
           visible: initialColumnVisible('resolved_license.license_id'),
-          formatter(resolved_license, row) {
+          formatter: (resolved_license, row) => {
             if (typeof resolved_license === 'undefined') {
               return '-';
             }
 
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../licenses/' +
-                encodeURIComponent(row.resolved_license.license_id),
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
+            const { href } = this.$router.resolve({
+              name: 'License',
+              params: { licenseId: row.resolved_license.license_id },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
           },
         },
         {
