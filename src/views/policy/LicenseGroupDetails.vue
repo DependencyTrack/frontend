@@ -33,12 +33,15 @@
                   license.name
                 }}</b-col>
                 <b-col md="3" class="d-flex align-items-center text-muted">
-                  <a
+                  <router-link
                     v-if="license.licenseId"
-                    :href="'/licenses/' + encodeURIComponent(license.licenseId)"
+                    :to="{
+                      name: 'License',
+                      params: { licenseId: license.licenseId },
+                    }"
                   >
                     {{ license.licenseId }}
-                  </a>
+                  </router-link>
                   <span v-else>-</span>
                 </b-col>
                 <b-col

@@ -54,11 +54,12 @@ export default {
           title: this.$t('message.spdx_license_id'),
           field: 'licenseId',
           sortable: true,
-          formatter: function (value) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../licenses/' + encodeURIComponent(value),
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`;
+          formatter: (value) => {
+            const { href } = this.$router.resolve({
+              name: 'License',
+              params: { licenseId: value },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`;
           },
         },
       ],

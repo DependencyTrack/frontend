@@ -62,7 +62,10 @@
         <b-link
           v-for="alias in aliases"
           :key="alias.vulnId"
-          :href="'/vulnerabilities/' + alias.source + '/' + alias.vulnId"
+          :to="{
+            name: 'Vulnerability',
+            params: { source: alias.source, vulnId: alias.vulnId },
+          }"
           >{{ alias.vulnId }}</b-link
         >
       </dd>

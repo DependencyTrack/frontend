@@ -44,11 +44,12 @@ export default {
           title: this.$t('message.name'),
           field: 'name',
           sortable: true,
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../services/' + row.uuid,
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`;
+          formatter: (value, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Service',
+              params: { uuid: row.uuid },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`;
           },
         },
         {
