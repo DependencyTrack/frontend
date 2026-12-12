@@ -296,3 +296,70 @@ test('leave a project before it has loaded', async ({ page }) => {
   await expect(page).toHaveTitle('Projects - Dependency-Track');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('open the parent of a project from the breadcrumb', async ({
+  page,
+  api,
+}) => {
+  const parent = await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-parent'),
+    version: '2',
+  });
+  const child = await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-child'),
+    version: '1',
+    parent: { uuid: parent.uuid },
+  });
+  await login(page);
+  await page.goto(`projects/${child.uuid}`);
+  await page
+    .getByRole('link', { name: `${parent.name} ▸ 2`, exact: true })
+    .click();
+  await expect(page).toHaveTitle(new RegExp(`^${parent.name} `));
+  await expect(page.getByText(child.name)).toHaveCount(0);
+});
+
+test('list the children of a project that is not a collection', async ({
+  page,
+  api,
+}) => {
+  const parent = await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-parent'),
+  });
+  const child = await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-child'),
+    parent: { uuid: parent.uuid },
+  });
+  await login(page);
+  await page.goto(`projects/${parent.uuid}`);
+  await page.getByRole('tab', { name: 'Child Projects' }).click();
+  await expect(
+    page.getByRole('link', { name: child.name, exact: true }),
+  ).toBeVisible();
+
+  await page.goto(`projects/${child.uuid}`);
+  await expect(page).toHaveTitle(new RegExp(`^${child.name} `));
+  await expect(page.getByRole('tab', { name: 'Child Projects' })).toHaveCount(
+    0,
+  );
+});
+
+test('hide the child projects tab when every child is inactive', async ({
+  page,
+  api,
+}) => {
+  const parent = await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-parent'),
+  });
+  await api.send('PUT', '/v1/project', {
+    name: uniqueName('e2e-child'),
+    parent: { uuid: parent.uuid },
+    active: false,
+  });
+  await login(page);
+  await page.goto(`projects/${parent.uuid}`);
+  await expect(page).toHaveTitle(new RegExp(`^${parent.name} `));
+  await expect(page.getByRole('tab', { name: 'Child Projects' })).toHaveCount(
+    0,
+  );
+});

@@ -535,7 +535,7 @@ export default {
     },
     isTreeViewAllowed() {
       // In tree view the API applies filters to root projects only, which would hide matching children.
-      // A collection's tab lists its direct children either way, so the tree hides nothing there.
+      // A project's children tab filters its direct children instead, so they stay visible there.
       return (
         !!this.uuid ||
         (!this.searchText &&
