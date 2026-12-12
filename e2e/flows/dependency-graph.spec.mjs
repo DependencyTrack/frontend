@@ -11,6 +11,47 @@ import {
 const GRAPH_ROUTE = '**/api/v2/projects/*/dependency-graph';
 const LAYOUT_WORKER_ROUTE = '**/dependencyGraphLayout.worker*';
 
+test('component dependants can be limited to direct project dependencies', async ({
+  page,
+  api,
+}) => {
+  const { uuids } = await uploadBom(api, {
+    app: ['first', 'second'],
+    first: ['shared'],
+    second: ['shared'],
+    shared: ['leaf'],
+    leaf: [],
+  });
+  await login(page);
+  let requests = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/dependency-graph')) requests++;
+  });
+  await page.goto(`components/${uuids.leaf}`);
+  const tab = page.getByRole('tab', { name: 'Dependants' });
+  await expect(tab).toBeVisible();
+  expect(requests).toBe(0);
+  await tab.click();
+  const table = page.getByRole('table', { name: 'Dependants' });
+  const links = table.getByRole('link');
+  await expect(links).toHaveCount(3);
+  await expect(table.getByRole('link', { name: 'shared' })).toBeVisible();
+  await page.getByLabel('Only show direct dependencies of the project').check();
+  await expect(links).toHaveCount(2);
+  for (const name of ['first', 'second']) {
+    await expect(table.getByRole('link', { name })).toHaveAttribute(
+      'href',
+      `/components/${uuids[name]}`,
+    );
+  }
+  expect(requests).toBe(1);
+  await table.getByRole('link', { name: 'first' }).click();
+  await expect(page).toHaveURL(`/components/${uuids.first}`);
+  await expect(
+    page.getByRole('tab', { name: 'Overview', selected: true }),
+  ).toBeVisible();
+});
+
 test('dependency graph shows an uploaded BOM, including a component reached over many paths', async ({
   page,
   api,

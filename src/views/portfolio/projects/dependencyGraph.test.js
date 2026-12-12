@@ -5,6 +5,7 @@ import {
   collectVisibleNodes,
   edgeArrowPath,
   expansionToggleLabel,
+  findDependants,
   findNodesOnPaths,
   findShortestPath,
   nextDrawnArea,
@@ -37,6 +38,52 @@ describe('collectReachable', () => {
     const depth = 200_000;
     const reached = collectReachable([0], (n) => (n < depth ? [n + 1] : []));
     expect(reached.size).toBe(depth + 1);
+  });
+});
+
+describe('findDependants', () => {
+  const nodes = (adjacency) => {
+    const graphNodes = graph(adjacency);
+    graphNodes.get('root').type = 'PROJECT';
+    return [...graphNodes.values()];
+  };
+
+  it('marks project dependencies, not immediate parents, as direct', () => {
+    const input = nodes({
+      root: ['a', 'b'],
+      a: ['c'],
+      b: ['c'],
+      c: ['d'],
+      d: [],
+    });
+    input[1].name = input[2].name = 'shared';
+    expect(
+      findDependants(input, 'd').map(({ uuid, direct }) => [uuid, direct]),
+    ).toEqual([
+      ['a', true],
+      ['b', true],
+      ['c', false],
+    ]);
+  });
+
+  it('handles cycles and shared paths without listing the target or project', () => {
+    const input = nodes({ root: ['a'], a: ['b', 'c'], b: ['c'], c: ['a'] });
+    expect(findDependants(input, 'c').map((node) => node.uuid)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('includes disconnected components but skips services', () => {
+    const input = nodes({ root: [], a: ['c'], service: ['c'], c: [] });
+    input[2].type = 'SERVICE';
+    expect(findDependants(input, 'c')).toEqual([
+      { ...input[1], direct: false },
+    ]);
+  });
+
+  it('returns an empty list for a component used only by the project', () => {
+    expect(findDependants(nodes({ root: ['a'], a: [] }), 'a')).toEqual([]);
   });
 });
 
