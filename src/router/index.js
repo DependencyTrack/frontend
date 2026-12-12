@@ -11,7 +11,7 @@ import {
   hasPermission,
   storePermissions,
 } from '../shared/permissions';
-import { getContextPath, setPageTitle } from '../shared/utils';
+import { setPageTitle } from '../shared/utils';
 
 // Containers
 const DefaultContainer = () => import('@/containers/DefaultContainer.vue');
@@ -1235,7 +1235,7 @@ function configRoutes() {
 }
 
 const router = createRouter({
-  history: createWebHistory(getContextPath()),
+  history: createWebHistory(),
   linkActiveClass: 'open active',
   scrollBehavior(to, from, savedPosition) {
     // NB: Focusing a component in the dependency graph is a navigation, but stays on the same page.
