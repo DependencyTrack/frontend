@@ -258,6 +258,12 @@ label.required:after {
 .toast-body {
   white-space: pre-line;
 }
+// BootstrapVueNext wraps each toast in an inline span, which Bootstrap's `.toast-container > :not(:last-child)` margin doesn't space.
+.toast-container {
+  display: flex;
+  flex-direction: column;
+  gap: $toast-spacing * 0.5;
+}
 .expanded-row {
   margin-top:-12px;
   margin-bottom:-12px;
