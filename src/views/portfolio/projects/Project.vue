@@ -346,7 +346,11 @@
       >
         <template v-slot:title
           ><i class="fa fa-sitemap"></i>
-          {{ $t('message.collection_projects') }}</template
+          {{
+            isCollectionProject
+              ? $t('message.collection_projects')
+              : $t('message.child_projects')
+          }}</template
         >
         <project-list :key="this.uuid" :uuid="this.uuid" />
       </b-tab>
@@ -454,6 +458,10 @@ import ProjectPolicyViolations from './ProjectPolicyViolations.vue';
 import ProjectEpss from './ProjectEpss.vue';
 import ExternalReferencesDropdown from '../../components/ExternalReferencesDropdown.vue';
 
+function projectLabel({ name, version }) {
+  return version ? `${name} ▸ ${version}` : name;
+}
+
 export default {
   mixins: [permissionsMixin],
   components: {
@@ -480,11 +488,7 @@ export default {
   },
   computed: {
     projectLabel() {
-      if (this.project.name && this.project.version) {
-        return this.project.name + ' ▸ ' + this.project.version;
-      } else {
-        return this.project.name;
-      }
+      return projectLabel(this.project);
     },
     matchingProjectVersions() {
       const query = this.versionQuery.trim().toLowerCase();
@@ -510,7 +514,10 @@ export default {
       return !this.isCollectionProject;
     },
     isShowCollectionProjects: function () {
-      return this.isCollectionProject;
+      return (
+        this.isCollectionProject ||
+        this.project.children?.some((child) => child.active)
+      );
     },
     isShowServices: function () {
       return !this.isCollectionProject;
@@ -603,7 +610,18 @@ export default {
             this.project.metrics.inheritedRiskScore,
             0,
           );
-          EventBus.emit('addCrumb', this.projectLabel);
+          const { parent } = this.project;
+          if (parent) {
+            EventBus.emit(
+              'addCrumb',
+              this.projectLabel,
+              'Project',
+              parent.uuid,
+              projectLabel(parent),
+            );
+          } else {
+            EventBus.emit('addCrumb', this.projectLabel);
+          }
           setPageTitle(this.projectLabel);
         });
     },
