@@ -79,6 +79,10 @@ const routes = [
   },
   { path: `${component}/overview`, landmark: componentHeader },
   {
+    path: `${component}/dependants`,
+    landmark: inTab(/Dependants/, text('No matching dependants found.')),
+  },
+  {
     path: `${component}/vulnerabilities`,
     landmark: inTab(/Vulnerabilities/, link(/^E2E-/)),
   },
