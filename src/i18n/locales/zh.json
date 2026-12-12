@@ -1057,6 +1057,7 @@
     "previous_row_shortcut": null,
     "profile_update": "更新个人资料",
     "profile_updated": "个人资料已更新",
+    "project": null,
     "project_add_collection_tag": "含此标签的子项汇总数据",
     "project_collection_logic_aggregate_direct_children": "聚合直接子项",
     "project_collection_logic_aggregate_direct_children_with_tag": "按标签聚合直接子项",

@@ -1058,6 +1058,7 @@
     "previous_row_shortcut": null,
     "profile_update": "프로필 업데이트",
     "profile_updated": "프로필이 업데이트되었습니다",
+    "project": null,
     "project_add_collection_tag": "이 태그를 가진 하위 항목의 데이터 집계",
     "project_collection_logic_aggregate_direct_children": "직속 하위 항목 집계",
     "project_collection_logic_aggregate_direct_children_with_tag": "태그가 지정된 직속 하위 항목 집계",

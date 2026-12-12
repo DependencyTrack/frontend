@@ -67,12 +67,11 @@
 </template>
 
 <script>
-import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import $ from 'jquery';
 import xssFilters from 'xss-filters';
 
 import common from '@/shared/common';
-import { formatComponentVersion } from '@/shared/componentVersion';
+import { componentCell } from '@/shared/tableCells';
 import { formatEpss, percentToFraction } from '@/shared/epss';
 import {
   applyTotalCountHeaders,
@@ -134,23 +133,14 @@ export default {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (value, row) => {
-            const { href } = this.$router.resolve({
-              name: 'Component',
-              params: { uuid: row.component.uuid },
-            });
-            return (
-              dependencyGraphLink(this.$router, this.uuid, row.component.uuid) +
-              ' ' +
-              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>` +
-              ' ' +
-              formatComponentVersion(
-                row.component.version,
-                row.component.latestVersion,
-                this.$t,
-              )
-            );
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: this.uuid,
+              uuid: row.component.uuid,
+              name: row.component.name,
+              version: row.component.version,
+              latestVersion: row.component.latestVersion,
+            }),
         },
         {
           title: this.$t('message.group'),

@@ -87,8 +87,6 @@
 </template>
 
 <script>
-import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
-import { formatComponentVersion } from '@/shared/componentVersion';
 import ComponentOccurrenceListModal from '@/views/portfolio/projects/ComponentOccurrenceListModal.vue';
 import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal.vue';
 import ModalLinkCell from '@/views/components/ModalLinkCell.vue';
@@ -97,6 +95,7 @@ import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
 import $ from 'jquery';
 import xssFilters from 'xss-filters';
+import { componentCell } from '@/shared/tableCells';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import common from '../../../shared/common';
 import SeverityProgressBar from '../../components/SeverityProgressBar.vue';
@@ -107,7 +106,7 @@ import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
   metrics: 'metrics',
-  version: 'package_metadata',
+  name: 'package_metadata',
   latest_version: 'package_metadata',
   occurrence_count: 'occurrence_count',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
@@ -116,7 +115,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   'package_artifact_metadata.published_at': false,
   latest_version: false,
   group: true,
@@ -284,29 +282,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter: (value, row) => {
-            const { href } = this.$router.resolve({
-              name: 'Component',
-              params: { uuid: row.uuid },
-            });
-            return (
-              dependencyGraphLink(this.$router, this.uuid, row.uuid) +
-              ' ' +
-              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter: (value, row) =>
-            formatComponentVersion(
-              value,
-              row.package_metadata?.latest_version,
-              this.$t,
-            ),
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: this.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.published'),

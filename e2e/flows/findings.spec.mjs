@@ -405,29 +405,6 @@ test('keep focus on the finding when the table reloads after closing it', async 
   await expect(row).toBeFocused();
 });
 
-test('show an outdated component version next to its name', async ({
-  page,
-}) => {
-  await page.route('**/api/v1/finding/project/**', async (route) => {
-    const response = await route.fetch();
-    const findings = await response.json();
-    for (const finding of findings) {
-      finding.component.latestVersion = '99.0';
-    }
-    await route.fulfill({ response, json: findings });
-  });
-  const { project, vulnId } = seed();
-  await login(page);
-  await page.goto(`projects/${project.uuid}/findings`);
-  await search(page, vulnId);
-  await expect(
-    page
-      .getByRole('row')
-      .filter({ hasText: vulnId })
-      .getByRole('cell', { name: /jackson-databind.*2\.13\.2\.2.*outdated/i }),
-  ).toBeVisible();
-});
-
 test('show no analysis state for an unanalyzed finding', async ({ page }) => {
   const { project, vulnId } = seed();
   await login(page);

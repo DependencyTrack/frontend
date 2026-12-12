@@ -1057,6 +1057,7 @@
     "previous_row_shortcut": null,
     "profile_update": "プロフィールを更新",
     "profile_updated": "プロフィール更新",
+    "project": null,
     "project_add_collection_tag": "このタグを持つ子のデータを集約します",
     "project_collection_logic_aggregate_direct_children": "直接の子を集約する",
     "project_collection_logic_aggregate_direct_children_with_tag": "タグを使用して直接の子を集約する",
