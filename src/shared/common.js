@@ -440,12 +440,10 @@ $common.componentClassifierLabelFormatter = (i18n) => {
  */
 $common.componentClassifierLabelProjectUrlFormatter = (i18n) => {
   return function (value) {
-    let url = !this.routerFunc
-      ? '../projects/?classifier=' + value
-      : this.routerFunc().resolve({
-          name: 'Projects',
-          query: { classifier: value },
-        }).href;
+    const url = this.routerFunc().resolve({
+      name: 'Projects',
+      query: { classifier: value },
+    }).href;
 
     switch (value) {
       case 'APPLICATION':

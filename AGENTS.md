@@ -14,7 +14,10 @@ Change [`package-lock.json`](package-lock.json) only when adding or updating dep
 - **Composition API:** write new Vue components, and components you fully refactor, with `<script setup>`.
 - **HTML output:** pass HTML to `v-html` only after `DOMPurify.sanitize`.
   In bootstrap-table formatters, escape every interpolated value with the matching `xss-filters` function,
-  e.g. `inHTMLData` for text, `uriInUnQuotedAttr` for URLs.
+  e.g. `inHTMLData` for text, `uriInUnQuotedAttr` for external URLs,
+  `inDoubleQuotedAttr` for router-resolved hrefs, which the `uri*` filters would encode a second time.
+- **In-app links:** build them from named routes, with `:to` in templates and `router.resolve(...).href` in formatters.
+  Path strings drop the context path the app can be served under.
 
 ## Code Style
 

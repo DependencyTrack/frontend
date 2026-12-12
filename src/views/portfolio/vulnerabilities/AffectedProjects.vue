@@ -57,9 +57,9 @@ export default {
             const url = this.$router.resolve({
               name: 'Project Vulnerability Lookup',
               params: { uuid: row.uuid, vulnerability: this.vulnerability },
-            }).fullPath;
+            }).href;
 
-            let html = `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`;
+            let html = `<a href="${xssFilters.inDoubleQuotedAttr(url)}">${xssFilters.inHTMLData(value)}</a>`;
             if (row.dependencyGraphAvailable) {
               html =
                 dependencyGraphLink(

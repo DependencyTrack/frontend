@@ -576,18 +576,16 @@ export default {
             if (row.loadMore) {
               return `<button type="button" class="btn btn-link btn-sm p-0">${xssFilters.inHTMLData(this.$t('message.show_more'))}</button>`;
             }
-            let url = xssFilters.uriInUnQuotedAttr(
-              this.routerFunc().resolve({
-                name: 'Project',
-                params: { uuid: row.uuid },
-              }).fullPath,
-            );
+            const { href } = this.routerFunc().resolve({
+              name: 'Project',
+              params: { uuid: row.uuid },
+            });
             let collectionIcon = '';
             if (row.collection_logic) {
               const title = common.getCollectionLogicText(this, row);
               collectionIcon = ` <i class="fa fa-calculator fa-fw icon-cellend" title="${title}"></i>`;
             }
-            return `<a href="${url}">${xssFilters.inHTMLData(value)}</a>${collectionIcon}`;
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>${collectionIcon}`;
           },
         },
         {
