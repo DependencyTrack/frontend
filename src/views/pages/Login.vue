@@ -106,7 +106,7 @@ import axios from 'axios';
 import BValidatedInputGroupFormInput from '../../forms/BValidatedInputGroupFormInput.vue';
 import InformationalModal from '../modals/InformationalModal.vue';
 import EventBus from '../../shared/eventbus';
-import { getRedirectUrl, getContextPath } from '../../shared/utils';
+import { getRedirectUrl } from '../../shared/utils';
 import common from '../../shared/common';
 import * as permissions from '../../shared/permissions';
 import DOMPurify from 'dompurify';
@@ -281,7 +281,7 @@ export default {
           clientId: this.$oidc.CLIENT_ID,
           scope: this.$oidc.SCOPE,
           flow: this.$oidc.FLOW,
-          redirectUri: `${window.location.origin}${getContextPath()}/static/oidc-callback.html`,
+          redirectUri: `${window.location.origin}${this.$router.options.history.base}/static/oidc-callback.html`,
         });
         this.oidcAvailable = true;
 

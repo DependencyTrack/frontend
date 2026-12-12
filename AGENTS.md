@@ -18,6 +18,7 @@ Change [`package-lock.json`](package-lock.json) only when adding or updating dep
   `inDoubleQuotedAttr` for router-resolved hrefs, which the `uri*` filters would encode a second time.
 - **In-app links:** build them from named routes, with `:to` in templates and `router.resolve(...).href` in formatters.
   Path strings drop the context path the app can be served under.
+  Read the context path from `router.options.history.base`, never from `window.location`.
 
 ## Code Style
 

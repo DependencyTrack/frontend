@@ -53,6 +53,7 @@ and `inDoubleQuotedAttr` for router-resolved hrefs, which the `uri*` filters wou
 The app can be served under a context path, e.g. `/dtrack/` via `BASE_PATH`.
 Relative and absolute path strings drop it, so links built from them break when opened in a new tab or copied.
 Build in-app links from named routes instead: `:to` in templates, and `router.resolve(...).href` in formatters.
+Read the context path from `router.options.history.base`, never from `window.location`.
 
 ## Install
 

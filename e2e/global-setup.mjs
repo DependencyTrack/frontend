@@ -151,20 +151,31 @@ export default async function globalSetup() {
 }
 
 async function registerOidcClient() {
-  const res = await fetch(`${HYDRA_ADMIN_URL}/clients`, {
+  const client = {
+    client_id: OIDC_CLIENT_ID,
+    token_endpoint_auth_method: 'none',
+    grant_types: ['authorization_code', 'implicit'],
+    response_types: ['code', 'id_token token'],
+    scope: 'openid profile email',
+    redirect_uris: [
+      `${APP_URL}/static/oidc-callback.html`,
+      `${APP_URL}/ctx/static/oidc-callback.html`,
+    ],
+  };
+  let res = await fetch(`${HYDRA_ADMIN_URL}/clients`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      client_id: OIDC_CLIENT_ID,
-      token_endpoint_auth_method: 'none',
-      grant_types: ['authorization_code', 'implicit'],
-      response_types: ['code', 'id_token token'],
-      scope: 'openid profile email',
-      redirect_uris: [`${APP_URL}/static/oidc-callback.html`],
-    }),
+    body: JSON.stringify(client),
   });
-  // 409: registered by an earlier run against the same stack.
-  if (!res.ok && res.status !== 409) {
+  if (res.status === 409) {
+    // Registered by an earlier run against the same stack, possibly with fewer redirect URIs.
+    res = await fetch(`${HYDRA_ADMIN_URL}/clients/${OIDC_CLIENT_ID}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(client),
+    });
+  }
+  if (!res.ok) {
     throw new Error(
       `Registering the OIDC client failed with ${res.status}: ${await res.text()}`,
     );

@@ -1,5 +1,5 @@
-import { APP_URL, seed } from './api.mjs';
-import { test, expect, login } from './test.mjs';
+import { ADMIN_PASSWORD, APP_URL, seed } from './api.mjs';
+import { test, expect, login, serveUnderContextPath } from './test.mjs';
 
 const heading = (name) => (main) => main.getByRole('heading', { name });
 const tab = (name) => (main) => main.getByRole('tab', { name, selected: true });
@@ -430,24 +430,6 @@ test.describe('authenticated', () => {
   });
 });
 
-// Serves the app under /ctx/ the way nginx does for BASE_PATH=/ctx/.
-async function serveUnderContextPath(page) {
-  await page.route(`${APP_URL}/ctx/**`, async (route) => {
-    const url = new URL(route.request().url());
-    url.pathname = url.pathname.replace(/^\/ctx/, '');
-    if (route.request().resourceType() !== 'document') {
-      await route.continue({ url: url.href });
-      return;
-    }
-    const response = await route.fetch({ url: url.href });
-    const body = (await response.text()).replace(
-      '<base href=/ >',
-      '<base href=/ctx/ >',
-    );
-    await route.fulfill({ response, body });
-  });
-}
-
 test.describe('under a context path', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
@@ -480,12 +462,37 @@ test.describe('under a context path', () => {
   }
 });
 
+test.describe('logged out under a context path', () => {
+  test.beforeEach(({ page }) => serveUnderContextPath(page));
+
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+  test('login returns to the requested page', async ({ page }) => {
+    await page.goto('ctx/projects');
+    await page.getByPlaceholder('Username').fill('admin');
+    await page.getByPlaceholder('Password').fill(ADMIN_PASSWORD);
+    await page.getByRole('button', { name: 'Login' }).click();
+    await expect(page).toHaveURL(/\/ctx\/projects$/);
+  });
+});
+
 test('login', async ({ page }) => {
   const scripts = [];
   page.on('request', (req) => scripts.push(req.url()));
   await page.goto('login');
   await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
   expect(scripts.filter((url) => url.includes('oidcClient'))).toEqual([]);
+});
+
+test('crafted protocol-relative path stays on the app origin', async ({
+  page,
+}) => {
+  const origins = new Set();
+  page.on('request', (req) => origins.add(new URL(req.url()).origin));
+  // Absolute, because Playwright would resolve a leading // against baseURL to another host.
+  await page.goto(`${APP_URL}//other.invalid/x`);
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  expect([...origins]).toEqual([new URL(APP_URL).origin]);
 });
 
 test('change-password', async ({ page }) => {
