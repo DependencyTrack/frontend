@@ -1,6 +1,7 @@
 <template>
   <li class="list-group-item align-middle">
     <b-button
+      v-if="addIcon || deleteIcon"
       size="sm"
       class="float-end action-icon"
       v-on:click="$emit('actionClicked')"

@@ -11,24 +11,27 @@
           v-model="name"
           lazy="true"
           autofocus="true"
+          :disabled="isReadOnly"
           @keyup="debouncedUpdatePolicy"
         />
       </b-col>
       <b-col sm="3">
         <b-input-group-form-select
-          id="input-repository-type"
+          id="input-policy-operator"
           required="true"
           v-model="operator"
           :options="operators"
+          :disabled="isReadOnly"
           :label="$t('message.operator')"
         />
       </b-col>
       <b-col sm="3">
         <b-input-group-form-select
-          id="input-repository-type"
+          id="input-policy-violation-state"
           required="true"
           v-model="violationState"
           :options="violationStates"
+          :disabled="isReadOnly"
           :label="$t('message.violation_state')"
         />
       </b-col>
@@ -68,7 +71,7 @@
             <span v-for="project in projects" :key="project.uuid">
               <actionable-list-group-item
                 :value="formatLabel(project.name, project.version)"
-                :delete-icon="true"
+                :delete-icon="!isReadOnly"
                 v-on:actionClicked="deleteProjectLimiter(project.uuid)"
               />
             </span>
@@ -89,6 +92,7 @@
                 id="isNotifyChildrenEnabled"
                 :label="$t('admin.include_children')"
                 v-model="includeChildren"
+                :disabled="isReadOnly"
               />
             </b-col>
             <b-col>
@@ -96,6 +100,7 @@
                 id="isOnlyLatestProjectVersion"
                 :label="$t('message.policy_is_only_for_latest_project_version')"
                 v-model="onlyLatestProjectVersion"
+                :disabled="isReadOnly"
               />
             </b-col>
           </b-row>
@@ -113,12 +118,13 @@
             id="isInvertTagMatch"
             :label="$t('admin.invert_tag_match')"
             v-model="invertTagMatch"
+            :disabled="isReadOnly"
           />
           <div class="list-group">
             <span v-for="tag in tags" :key="tag.name">
               <actionable-list-group-item
                 :value="formatLabel(tag.name, tag.id)"
-                :delete-icon="true"
+                :delete-icon="!isReadOnly"
                 v-on:actionClicked="deleteTagLimiter(tag.name)"
               />
             </span>
@@ -214,6 +220,14 @@ export default {
       onlyLatestProjectVersion: this.row.onlyLatestProjectVersion,
       invertTagMatch: this.row.invertTagMatch || false,
     };
+  },
+  computed: {
+    isReadOnly: function () {
+      return this.isNotPermitted([
+        this.PERMISSIONS.POLICY_MANAGEMENT,
+        this.PERMISSIONS.POLICY_MANAGEMENT_UPDATE,
+      ]);
+    },
   },
   created() {
     this.debouncedUpdatePolicy = debounce(this.updatePolicy, 750);

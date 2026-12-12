@@ -1,176 +1,10 @@
 <template>
   <actionable-list-group-item
-    v-permission:or="['POLICY_MANAGEMENT', 'POLICY_MANAGEMENT_UPDATE']"
-    :delete-icon="true"
+    :delete-icon="!isReadOnly"
     v-on:actionClicked="removeCondition()"
   >
-    <b-row v-if="subject !== 'EXPRESSION' && subject !== 'IS_INTERNAL'">
-      <b-col md="4" lg="3">
-        <b-input-group-form-select
-          id="input-subject"
-          required="true"
-          :label="$t('message.condition_subject')"
-          v-on:change="subjectChanged"
-          v-model="subject"
-          :options="subjects"
-        />
-      </b-col>
-      <b-col md="3" lg="2">
-        <b-input-group-form-select
-          id="input-operator"
-          required="true"
-          :label="$t('message.operator')"
-          v-model="operator"
-          :options="operators"
-        />
-      </b-col>
-      <b-col md="4" lg="5">
-        <b-form-group
-          v-if="subject === 'LICENSE' || subject === 'LICENSE_GROUP'"
-          :label="$t('message.value')"
-          label-for="input-value"
-          label-class="required"
-        >
-          <multiselect
-            v-multiselect-label
-            id="input-value"
-            v-model="selectedValue"
-            :options="possibleValues"
-            label="text"
-            track-by="value"
-            :searchable="true"
-            :allow-empty="false"
-            :max-height="250"
-            select-label=""
-            deselect-label=""
-          />
-        </b-form-group>
-
-        <b-input-group-form-select
-          v-else-if="
-            subject !== 'COORDINATES' &&
-            subject !== 'VERSION_DISTANCE' &&
-            isSubjectSelectable
-          "
-          id="input-value"
-          required="true"
-          :label="$t('message.value')"
-          v-model="value"
-          :options="possibleValues"
-        />
-
-        <b-input-group-form-input
-          v-else-if="
-            subject !== 'COORDINATES' &&
-            subject !== 'VERSION_DISTANCE' &&
-            !isSubjectSelectable
-          "
-          id="input-value"
-          required="true"
-          :label="$t('message.value')"
-          type="text"
-          v-model="value"
-          lazy="true"
-          :tooltip="valueInputTooltip()"
-        />
-
-        <b-form-group
-          v-else-if="subject === 'COORDINATES'"
-          :label="$t('message.value')"
-          label-for="input-value-coordinates-group"
-        >
-          <b-input-group>
-            <b-form-input
-              id="input-value-coordinates-group"
-              :placeholder="$t('message.group')"
-              type="text"
-              v-model="coordinatesGroup"
-            ></b-form-input>
-            <b-form-input
-              id="input-value-coordinates-name"
-              :placeholder="$t('message.name')"
-              type="text"
-              v-model="coordinatesName"
-            ></b-form-input>
-            <b-form-input
-              id="input-value-coordinates-version"
-              :placeholder="$t('message.version')"
-              type="text"
-              v-model="coordinatesVersion"
-            ></b-form-input>
-            <b-tooltip target="input-value-coordinates-version"
-              >{{ $t('message.coordinates_version_tooltip') }}
-            </b-tooltip>
-          </b-input-group>
-        </b-form-group>
-
-        <b-form-group
-          v-else-if="subject === 'VERSION_DISTANCE'"
-          :label="$t('message.value')"
-          label-for="input-value-distance-epoch"
-        >
-          <b-input-group>
-            <b-form-input
-              id="input-value-distance-epoch"
-              :placeholder="$t('message.version_distance_epoch')"
-              type="number"
-              min="0"
-              oninput="validity.valid || (value = '')"
-              v-model="versionDistance.epoch"
-            ></b-form-input>
-            <b-form-input
-              id="input-value-distance-major"
-              :placeholder="$t('message.version_distance_major')"
-              type="number"
-              min="0"
-              oninput="validity.valid || (value = '')"
-              v-model="versionDistance.major"
-            ></b-form-input>
-            <b-form-input
-              id="input-value-distance-minor"
-              :placeholder="$t('message.version_distance_minor')"
-              type="number"
-              min="0"
-              oninput="validity.valid || (value = '')"
-              v-model="versionDistance.minor"
-            ></b-form-input>
-            <b-form-input
-              id="input-value-distance-patch"
-              :placeholder="$t('message.version_distance_patch')"
-              type="number"
-              min="0"
-              oninput="validity.valid || (value = '')"
-              v-model="versionDistance.patch"
-            ></b-form-input>
-            <b-tooltip target="input-value-distance-epoch"
-              >{{ $t('message.version_distance_tooltip') }}
-            </b-tooltip>
-            <b-tooltip target="input-value-distance-major"
-              >{{ $t('message.version_distance_tooltip') }}
-            </b-tooltip>
-            <b-tooltip target="input-value-distance-minor"
-              >{{ $t('message.version_distance_tooltip') }}
-            </b-tooltip>
-            <b-tooltip target="input-value-distance-patch"
-              >{{ $t('message.version_distance_tooltip') }}
-            </b-tooltip>
-          </b-input-group>
-        </b-form-group>
-      </b-col>
-      <b-col cols="auto" class="d-flex align-items-end">
-        <b-button
-          class="mb-3"
-          variant="outline-primary"
-          :disabled="!isDirty"
-          @click="saveCondition"
-        >
-          <i class="fa fa-floppy-o"></i> {{ $t('message.update') }}
-        </b-button>
-      </b-col>
-    </b-row>
-
-    <template v-else-if="subject === 'EXPRESSION'">
-      <b-row>
+    <fieldset :disabled="isReadOnly">
+      <b-row v-if="subject !== 'EXPRESSION' && subject !== 'IS_INTERNAL'">
         <b-col md="4" lg="3">
           <b-input-group-form-select
             id="input-subject"
@@ -183,15 +17,150 @@
         </b-col>
         <b-col md="3" lg="2">
           <b-input-group-form-select
-            id="input-value-violationtype"
+            id="input-operator"
             required="true"
-            :label="$t('message.violation_type')"
-            v-model="violationType"
-            :options="violationTypes"
+            :label="$t('message.operator')"
+            v-model="operator"
+            :options="operators"
           />
+        </b-col>
+        <b-col md="4" lg="5">
+          <b-form-group
+            v-if="subject === 'LICENSE' || subject === 'LICENSE_GROUP'"
+            :label="$t('message.value')"
+            label-for="input-value"
+            label-class="required"
+          >
+            <multiselect
+              v-multiselect-label
+              id="input-value"
+              v-model="selectedValue"
+              :options="possibleValues"
+              label="text"
+              track-by="value"
+              :searchable="true"
+              :allow-empty="false"
+              :disabled="isReadOnly"
+              :max-height="250"
+              select-label=""
+              deselect-label=""
+            />
+          </b-form-group>
+
+          <b-input-group-form-select
+            v-else-if="
+              subject !== 'COORDINATES' &&
+              subject !== 'VERSION_DISTANCE' &&
+              isSubjectSelectable
+            "
+            id="input-value"
+            required="true"
+            :label="$t('message.value')"
+            v-model="value"
+            :options="possibleValues"
+          />
+
+          <b-input-group-form-input
+            v-else-if="
+              subject !== 'COORDINATES' &&
+              subject !== 'VERSION_DISTANCE' &&
+              !isSubjectSelectable
+            "
+            id="input-value"
+            required="true"
+            :label="$t('message.value')"
+            type="text"
+            v-model="value"
+            lazy="true"
+            :tooltip="valueInputTooltip()"
+          />
+
+          <b-form-group
+            v-else-if="subject === 'COORDINATES'"
+            :label="$t('message.value')"
+            label-for="input-value-coordinates-group"
+          >
+            <b-input-group>
+              <b-form-input
+                id="input-value-coordinates-group"
+                :placeholder="$t('message.group')"
+                type="text"
+                v-model="coordinatesGroup"
+              ></b-form-input>
+              <b-form-input
+                id="input-value-coordinates-name"
+                :placeholder="$t('message.name')"
+                type="text"
+                v-model="coordinatesName"
+              ></b-form-input>
+              <b-form-input
+                id="input-value-coordinates-version"
+                :placeholder="$t('message.version')"
+                type="text"
+                v-model="coordinatesVersion"
+              ></b-form-input>
+              <b-tooltip target="input-value-coordinates-version"
+                >{{ $t('message.coordinates_version_tooltip') }}
+              </b-tooltip>
+            </b-input-group>
+          </b-form-group>
+
+          <b-form-group
+            v-else-if="subject === 'VERSION_DISTANCE'"
+            :label="$t('message.value')"
+            label-for="input-value-distance-epoch"
+          >
+            <b-input-group>
+              <b-form-input
+                id="input-value-distance-epoch"
+                :placeholder="$t('message.version_distance_epoch')"
+                type="number"
+                min="0"
+                oninput="validity.valid || (value = '')"
+                v-model="versionDistance.epoch"
+              ></b-form-input>
+              <b-form-input
+                id="input-value-distance-major"
+                :placeholder="$t('message.version_distance_major')"
+                type="number"
+                min="0"
+                oninput="validity.valid || (value = '')"
+                v-model="versionDistance.major"
+              ></b-form-input>
+              <b-form-input
+                id="input-value-distance-minor"
+                :placeholder="$t('message.version_distance_minor')"
+                type="number"
+                min="0"
+                oninput="validity.valid || (value = '')"
+                v-model="versionDistance.minor"
+              ></b-form-input>
+              <b-form-input
+                id="input-value-distance-patch"
+                :placeholder="$t('message.version_distance_patch')"
+                type="number"
+                min="0"
+                oninput="validity.valid || (value = '')"
+                v-model="versionDistance.patch"
+              ></b-form-input>
+              <b-tooltip target="input-value-distance-epoch"
+                >{{ $t('message.version_distance_tooltip') }}
+              </b-tooltip>
+              <b-tooltip target="input-value-distance-major"
+                >{{ $t('message.version_distance_tooltip') }}
+              </b-tooltip>
+              <b-tooltip target="input-value-distance-minor"
+                >{{ $t('message.version_distance_tooltip') }}
+              </b-tooltip>
+              <b-tooltip target="input-value-distance-patch"
+                >{{ $t('message.version_distance_tooltip') }}
+              </b-tooltip>
+            </b-input-group>
+          </b-form-group>
         </b-col>
         <b-col cols="auto" class="d-flex align-items-end">
           <b-button
+            v-if="!isReadOnly"
             class="mb-3"
             variant="outline-primary"
             :disabled="!isDirty"
@@ -201,45 +170,82 @@
           </b-button>
         </b-col>
       </b-row>
-      <b-row class="mt-2">
-        <b-col lg="8" class="ms-3">
-          <CodeMirrorEditor
-            id="input-value"
-            v-model="value"
-            :markers="this.editorMarkers"
-            :completionSource="celCompletionSource"
-            @save="saveCondition"
-          ></CodeMirrorEditor>
+
+      <template v-else-if="subject === 'EXPRESSION'">
+        <b-row>
+          <b-col md="4" lg="3">
+            <b-input-group-form-select
+              id="input-subject"
+              required="true"
+              :label="$t('message.condition_subject')"
+              v-on:change="subjectChanged"
+              v-model="subject"
+              :options="subjects"
+            />
+          </b-col>
+          <b-col md="3" lg="2">
+            <b-input-group-form-select
+              id="input-value-violationtype"
+              required="true"
+              :label="$t('message.violation_type')"
+              v-model="violationType"
+              :options="violationTypes"
+            />
+          </b-col>
+          <b-col cols="auto" class="d-flex align-items-end">
+            <b-button
+              v-if="!isReadOnly"
+              class="mb-3"
+              variant="outline-primary"
+              :disabled="!isDirty"
+              @click="saveCondition"
+            >
+              <i class="fa fa-floppy-o"></i> {{ $t('message.update') }}
+            </b-button>
+          </b-col>
+        </b-row>
+        <b-row class="mt-2">
+          <b-col lg="8" class="ms-3">
+            <CodeMirrorEditor
+              id="input-value"
+              v-model="value"
+              :markers="this.editorMarkers"
+              :read-only="isReadOnly"
+              :completionSource="celCompletionSource"
+              @save="saveCondition"
+            ></CodeMirrorEditor>
+          </b-col>
+        </b-row>
+      </template>
+
+      <b-row v-else-if="subject === 'IS_INTERNAL'">
+        <b-col md="4" lg="3">
+          <b-input-group-form-select
+            id="input-subject"
+            required="true"
+            :label="$t('message.condition_subject')"
+            v-on:change="subjectChanged"
+            v-model="subject"
+            :options="subjects"
+          />
+        </b-col>
+
+        <b-col md="6" lg="7" class="d-flex align-items-center">
+          <b-form-checkbox v-model="value" class="m-0" switch />
+        </b-col>
+        <b-col cols="auto" class="d-flex align-items-end">
+          <b-button
+            v-if="!isReadOnly"
+            class="mb-3"
+            variant="outline-primary"
+            :disabled="!isDirty"
+            @click="saveCondition"
+          >
+            <i class="fa fa-floppy-o"></i> {{ $t('message.update') }}
+          </b-button>
         </b-col>
       </b-row>
-    </template>
-
-    <b-row v-else-if="subject === 'IS_INTERNAL'">
-      <b-col md="4" lg="3">
-        <b-input-group-form-select
-          id="input-subject"
-          required="true"
-          :label="$t('message.condition_subject')"
-          v-on:change="subjectChanged"
-          v-model="subject"
-          :options="subjects"
-        />
-      </b-col>
-
-      <b-col md="6" lg="7" class="d-flex align-items-center">
-        <b-form-checkbox v-model="value" class="m-0" switch />
-      </b-col>
-      <b-col cols="auto" class="d-flex align-items-end">
-        <b-button
-          class="mb-3"
-          variant="outline-primary"
-          :disabled="!isDirty"
-          @click="saveCondition"
-        >
-          <i class="fa fa-floppy-o"></i> {{ $t('message.update') }}
-        </b-button>
-      </b-col>
-    </b-row>
+    </fieldset>
   </actionable-list-group-item>
 </template>
 
@@ -252,12 +258,14 @@ import ActionableListGroupItem from '../components/ActionableListGroupItem.vue';
 import CodeMirrorEditor from '@/views/components/CodeMirrorEditor.vue';
 import { celCompletionSource } from './celCompletions';
 import { celErrorsToMarkers } from '../../shared/utils';
+import permissionsMixin from '../../mixins/permissionsMixin';
 
 export default {
   props: {
     policy: Object,
     condition: Object,
   },
+  mixins: [permissionsMixin],
   emits: ['conditionRemoved'],
   components: {
     ActionableListGroupItem,
@@ -371,6 +379,12 @@ export default {
     };
   },
   computed: {
+    isReadOnly: function () {
+      return this.isNotPermitted([
+        this.PERMISSIONS.POLICY_MANAGEMENT,
+        this.PERMISSIONS.POLICY_MANAGEMENT_UPDATE,
+      ]);
+    },
     selectedValue: {
       get() {
         return this.possibleValues.find((o) => o.value === this.value) || null;

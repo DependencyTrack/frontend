@@ -41,6 +41,10 @@ function editorTheme(theme) {
   return theme === 'dark' ? oneDark : lightTheme;
 }
 
+function readOnlyExtensions(readOnly) {
+  return [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+}
+
 export default {
   name: 'CodeMirrorEditor',
   props: {
@@ -101,7 +105,7 @@ export default {
         ...(this.label
           ? [EditorView.contentAttributes.of({ 'aria-label': this.label })]
           : []),
-        this.readOnlyCompartment.of(EditorState.readOnly.of(this.readOnly)),
+        this.readOnlyCompartment.of(readOnlyExtensions(this.readOnly)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const val = update.state.doc.toString();
@@ -116,8 +120,10 @@ export default {
           keymap.of([
             {
               key: 'Mod-s',
-              run: () => {
-                self.$emit('save');
+              run: (view) => {
+                if (!view.state.readOnly) {
+                  self.$emit('save');
+                }
                 return true;
               },
             },
@@ -208,7 +214,7 @@ export default {
       if (this.view) {
         this.view.dispatch({
           effects: this.readOnlyCompartment.reconfigure(
-            EditorState.readOnly.of(newVal),
+            readOnlyExtensions(newVal),
           ),
         });
       }

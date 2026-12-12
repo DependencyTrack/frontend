@@ -164,6 +164,151 @@ test('show the conditions of a policy in its row details', async ({
   );
 });
 
+test('show the conditions of a policy read-only to a user who may only read policies', async ({
+  page,
+  api,
+}) => {
+  const policy = uniqueName('e2e-policy');
+  const { uuid } = await api.send('PUT', '/v1/policy', {
+    name: policy,
+    operator: 'ANY',
+    violationState: 'INFO',
+  });
+  await api.send('PUT', `/v1/policy/${uuid}/condition`, {
+    subject: 'PACKAGE_URL',
+    operator: 'MATCHES',
+    value: 'pkg:maven/com.example/e2e',
+  });
+  const username = uniqueName('e2e-user');
+  await api.send('PUT', '/v1/user/managed', {
+    username,
+    fullname: username,
+    email: `${username}@example.com`,
+    newPassword: 'password',
+    confirmPassword: 'password',
+  });
+  for (const permission of ['VIEW_PORTFOLIO', 'POLICY_MANAGEMENT_READ']) {
+    await api.send('POST', `/v1/permission/${permission}/user/${username}`);
+  }
+
+  await login(page, username, 'password');
+  await page.goto('policy/policies');
+  await search(page, policy);
+  await page.getByRole('cell', { name: policy }).click();
+  const subject = page.getByLabel('Subject');
+  const value = page.getByLabel('Value');
+  await expect(subject).toBeVisible();
+  await expect(subject).toHaveValue('PACKAGE_URL');
+  await expect(subject).toBeDisabled();
+  await expect(value).toBeVisible();
+  await expect(value).toHaveValue('pkg:maven/com.example/e2e');
+  await expect(value).toBeDisabled();
+  await expect(
+    page.getByRole('group', { name: 'Conditions' }).getByRole('button'),
+  ).toHaveCount(0);
+});
+
+test('show the fields of a policy read-only to a user who may only read policies', async ({
+  page,
+  api,
+}) => {
+  const policy = uniqueName('e2e-policy');
+  const project = uniqueName('e2e-project');
+  const tag = uniqueName('e2e-tag');
+  const { uuid } = await api.send('PUT', '/v1/policy', {
+    name: policy,
+    operator: 'ANY',
+    violationState: 'INFO',
+  });
+  const { uuid: projectUuid } = await api.send('PUT', '/v1/project', {
+    name: project,
+    tags: [{ name: tag }],
+  });
+  await api.send('POST', `/v1/policy/${uuid}/project/${projectUuid}`);
+  await api.send('POST', `/v1/tag/${tag}/policy`, [uuid]);
+  const username = uniqueName('e2e-user');
+  await api.send('PUT', '/v1/user/managed', {
+    username,
+    fullname: username,
+    email: `${username}@example.com`,
+    newPassword: 'password',
+    confirmPassword: 'password',
+  });
+  for (const permission of ['VIEW_PORTFOLIO', 'POLICY_MANAGEMENT_READ']) {
+    await api.send('POST', `/v1/permission/${permission}/user/${username}`);
+  }
+
+  await login(page, username, 'password');
+  await page.goto('policy/policies');
+  await search(page, policy);
+  await page.getByRole('cell', { name: policy }).click();
+  await page.getByRole('button', { name: 'Limit To' }).click();
+  for (const label of [
+    'Name',
+    'Operator',
+    'Violation State',
+    'Include children of projects',
+    'Limit to project versions marked as latest',
+    'Exclude selected tags',
+  ]) {
+    const field = page
+      .getByLabel(label, { exact: true })
+      .filter({ visible: true });
+    await expect(field).toBeVisible();
+    await expect(field).toBeDisabled();
+  }
+  for (const [list, name] of [
+    ['Limit to projects', project],
+    ['Limit to tags', tag],
+  ]) {
+    const group = page.getByRole('group', { name: list });
+    await expect(group.getByText(name)).toBeVisible();
+    await expect(group.getByRole('button')).toHaveCount(0);
+  }
+});
+
+test('ignore the save shortcut in a read-only expression condition', async ({
+  page,
+  api,
+}) => {
+  const policy = uniqueName('e2e-policy');
+  const { uuid } = await api.send('PUT', '/v1/policy', {
+    name: policy,
+    operator: 'ANY',
+    violationState: 'INFO',
+  });
+  await api.send('PUT', `/v1/policy/${uuid}/condition`, {
+    subject: 'EXPRESSION',
+    operator: 'MATCHES',
+    value: 'component.name == "e2e"',
+    violationType: 'OPERATIONAL',
+  });
+  const username = uniqueName('e2e-user');
+  await api.send('PUT', '/v1/user/managed', {
+    username,
+    fullname: username,
+    email: `${username}@example.com`,
+    newPassword: 'password',
+    confirmPassword: 'password',
+  });
+  for (const permission of ['VIEW_PORTFOLIO', 'POLICY_MANAGEMENT_READ']) {
+    await api.send('POST', `/v1/permission/${permission}/user/${username}`);
+  }
+
+  await login(page, username, 'password');
+  await page.goto('policy/policies');
+  await search(page, policy);
+  await page.getByRole('cell', { name: policy }).click();
+  const editor = page
+    .getByRole('group', { name: 'Conditions' })
+    .getByRole('textbox');
+  await expect(editor).toHaveText('component.name == "e2e"');
+  await editor.click();
+  await expect(editor).not.toBeFocused();
+  await editor.press('ControlOrMeta+s');
+  await expect(page.getByText('No changes to save')).toBeHidden();
+});
+
 test('search the license of a license condition', async ({ page, api }) => {
   const policy = uniqueName('e2e-policy');
   const { uuid } = await api.send('PUT', '/v1/policy', {
@@ -182,7 +327,8 @@ test('search the license of a license condition', async ({ page, api }) => {
   await page.locator('.expanded-row .fa-plus-square').first().click();
   await page.getByLabel('Subject').selectOption({ label: 'License' });
   await page
-    .getByRole('combobox', { name: 'Operator *', exact: true })
+    .getByRole('group', { name: 'Conditions' })
+    .getByLabel('Operator')
     .selectOption({ label: 'is' });
   await pickOption(page, 'Value', apache.name);
   await page.getByRole('button', { name: 'Update' }).click();
