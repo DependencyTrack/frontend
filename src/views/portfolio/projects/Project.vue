@@ -366,7 +366,7 @@
         v-if="isShowDependencyGraph"
       >
         <template v-slot:title
-          ><i class="fa fa-sitemap"></i>
+          ><i class="fa fa-diagram-project"></i>
           {{ $t('message.dependency_graph') }}</template
         >
         <project-dependency-graph

@@ -87,6 +87,7 @@
 </template>
 
 <script>
+import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import { formatComponentVersion } from '@/shared/componentVersion';
 import ComponentOccurrenceListModal from '@/views/portfolio/projects/ComponentOccurrenceListModal.vue';
 import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal.vue';
@@ -287,11 +288,9 @@ export default {
             let url = xssFilters.uriInUnQuotedAttr(
               '../../../components/' + row.uuid,
             );
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' + this.uuid + '/dependencyGraph/' + row.uuid,
-            );
             return (
-              `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
+              dependencyGraphLink(this.$router, this.uuid, row.uuid) +
+              ' ' +
               `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
