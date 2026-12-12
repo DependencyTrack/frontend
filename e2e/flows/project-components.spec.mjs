@@ -84,8 +84,7 @@ test('link a component to the dependency graph', async ({ page }) => {
     page
       .getByRole('row')
       .filter({ hasText: 'jackson-core' })
-      .getByRole('link')
-      .filter({ has: page.locator('.fa-sitemap') }),
+      .getByRole('link', { name: 'Show in dependency graph' }),
   ).toHaveAttribute('href', /\/dependencyGraph\//);
 });
 

@@ -17,7 +17,7 @@
               <b-badge></b-badge>
             </div>
             <i
-              class="fa fa-sitemap"
+              class="fa fa-diagram-project"
               style="cursor: pointer"
               aria-hidden="true"
               @click="this.redirectToDependencyGraph"

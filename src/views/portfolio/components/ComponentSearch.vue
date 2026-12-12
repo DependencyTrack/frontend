@@ -105,6 +105,7 @@
 </template>
 
 <script>
+import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import $ from 'jquery';
 import common from '../../../shared/common';
 import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
@@ -410,16 +411,11 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter(value, row) {
+          formatter: (value, row) => {
             let url = xssFilters.uriInUnQuotedAttr('../components/' + row.uuid);
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' +
-                row.project.uuid +
-                '/dependencyGraph/' +
-                row.uuid,
-            );
             return (
-              `<a href="${dependencyGraphUrl}" style="float:right; padding-top: 4px" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"><i class="fa fa-sitemap" aria-hidden="true"></i></a> ` +
+              dependencyGraphLink(this.$router, row.project.uuid, row.uuid) +
+              ' ' +
               `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
