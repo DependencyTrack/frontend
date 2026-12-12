@@ -1057,6 +1057,7 @@
     "previous_row_shortcut": null,
     "profile_update": "Оновити профіль",
     "profile_updated": "Профіль оновлено",
+    "project": null,
     "project_add_collection_tag": "Агрегувати дані дочірніх елементів за цим тегом",
     "project_collection_logic_aggregate_direct_children": "Агрегувати прямі дочірні елементи",
     "project_collection_logic_aggregate_direct_children_with_tag": "Агрегувати прямі дочірні елементи з тегом",

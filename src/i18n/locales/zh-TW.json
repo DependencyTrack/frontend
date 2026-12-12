@@ -1057,6 +1057,7 @@
     "previous_row_shortcut": null,
     "profile_update": "更新個人資訊",
     "profile_updated": "個人資料已更新",
+    "project": null,
     "project_add_collection_tag": "彙總具有此標籤的子專案資料",
     "project_collection_logic_aggregate_direct_children": "彙總直接子專案",
     "project_collection_logic_aggregate_direct_children_with_tag": "使用標籤彙總直接子專案",

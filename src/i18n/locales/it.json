@@ -1057,6 +1057,7 @@
     "previous_row_shortcut": null,
     "profile_update": "Aggiorna il profilo",
     "profile_updated": "profilo aggiornato",
+    "project": null,
     "project_add_collection_tag": "Aggrega i dati dei bambini con questo tag",
     "project_collection_logic_aggregate_direct_children": "Aggregare i figli diretti",
     "project_collection_logic_aggregate_direct_children_with_tag": "Aggrega i figli diretti con il tag",

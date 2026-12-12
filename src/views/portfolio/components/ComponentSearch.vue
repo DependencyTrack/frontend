@@ -105,13 +105,13 @@
 </template>
 
 <script>
-import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import $ from 'jquery';
 import common from '../../../shared/common';
 import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import xssFilters from 'xss-filters';
+import { componentCell, projectCell } from '@/shared/tableCells';
 import SeverityProgressBar from '@/views/components/SeverityProgressBar.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
@@ -122,6 +122,7 @@ import DateTimeRangeFilterPill from '@/views/components/DateTimeRangeFilterPill.
 import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
+  name: 'package_metadata',
   metrics: 'metrics',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
   'hash_verification.status': 'package_artifact_metadata',
@@ -129,7 +130,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   group: true,
   purl: true,
   internal: false,
@@ -411,26 +411,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter: (value, row) => {
-            const { href } = this.$router.resolve({
-              name: 'Component',
-              params: { uuid: row.uuid },
-            });
-            return (
-              dependencyGraphLink(this.$router, row.project.uuid, row.uuid) +
-              ' ' +
-              `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter(value) {
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: row.project.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.group'),
@@ -489,22 +477,16 @@ export default {
           },
         },
         {
-          title: this.$t('message.project_name'),
+          title: this.$t('message.project'),
           field: 'project.name',
           sortable: false,
           visible: initialColumnVisible('project.name'),
-          formatter: (_, row) => {
-            const { href } = this.$router.resolve({
-              name: 'Project',
-              params: { uuid: row.project.uuid },
-            });
-            let name = common.concatenateComponentName(
-              null,
-              row.project.name,
-              row.project.version,
-            );
-            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`;
-          },
+          formatter: (_, row) =>
+            projectCell(this.$router, {
+              uuid: row.project.uuid,
+              name: row.project.name,
+              version: row.project.version,
+            }),
         },
         {
           title: this.$t('message.license_name'),

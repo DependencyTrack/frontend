@@ -100,12 +100,12 @@
 </template>
 
 <script>
-import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import permissionsMixin from '../../mixins/permissionsMixin';
 import filterPillsMixin from '@/mixins/filterPillsMixin';
 import auditDrawerMixin from '@/mixins/auditDrawerMixin';
 import common from '@/shared/common';
 import xssFilters from 'xss-filters';
+import { componentCell, projectCell } from '@/shared/tableCells';
 import { loadUserPreferencesForBootstrapTable } from '@/shared/utils';
 import FilterBar from '@/views/components/FilterBar.vue';
 import MultiSelectFilterPill from '@/views/components/MultiSelectFilterPill.vue';
@@ -325,47 +325,26 @@ export default {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (_value, row) => {
-            if (row.component) {
-              const { href } = this.$router.resolve({
-                name: 'Component',
-                params: { uuid: row.component.uuid },
-              });
-              let name = common.concatenateComponentName(
-                null,
-                row.component.name,
-                row.component.version,
-              );
-              return (
-                dependencyGraphLink(
-                  this.$router,
-                  row.project.uuid,
-                  row.component.uuid,
-                ) +
-                ' ' +
-                `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`
-              );
-            } else {
-              return '';
-            }
-          },
+          formatter: (_, row) =>
+            row.component
+              ? componentCell(this.$router, {
+                  projectUuid: row.project.uuid,
+                  uuid: row.component.uuid,
+                  name: row.component.name,
+                  version: row.component.version,
+                })
+              : '',
         },
         {
-          title: this.$t('message.project_name'),
+          title: this.$t('message.project'),
           field: 'project.name',
           sortable: true,
-          formatter: (_value, row) => {
-            const { href } = this.$router.resolve({
-              name: 'Project',
-              params: { uuid: row.project.uuid },
-            });
-            let name = common.concatenateComponentName(
-              null,
-              row.project.name,
-              row.project.version,
-            );
-            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`;
-          },
+          formatter: (_, row) =>
+            projectCell(this.$router, {
+              uuid: row.project.uuid,
+              name: row.project.name,
+              version: row.project.version,
+            }),
         },
         {
           title: this.$t('message.occurred_on'),

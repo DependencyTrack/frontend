@@ -48,13 +48,13 @@
 </template>
 
 <script>
-import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import common from '../../../shared/common';
 import auditDrawerMixin from '../../../mixins/auditDrawerMixin';
 import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import FilterBar from '../../components/FilterBar.vue';
 import BooleanFilterPill from '../../components/BooleanFilterPill.vue';
 import xssFilters from 'xss-filters';
+import { componentCell } from '@/shared/tableCells';
 import PolicyViolationDetails from './PolicyViolationDetails.vue';
 import AuditDrawer from '../../components/AuditDrawer.vue';
 import $ from 'jquery';
@@ -125,30 +125,15 @@ export default {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (_value, row) => {
-            if (row.component) {
-              const { href } = this.$router.resolve({
-                name: 'Component',
-                params: { uuid: row.component.uuid },
-              });
-              let name = common.concatenateComponentName(
-                null,
-                row.component.name,
-                row.component.version,
-              );
-              return (
-                dependencyGraphLink(
-                  this.$router,
-                  this.uuid,
-                  row.component.uuid,
-                ) +
-                ' ' +
-                `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(name)}</a>`
-              );
-            } else {
-              return '';
-            }
-          },
+          formatter: (_, row) =>
+            row.component
+              ? componentCell(this.$router, {
+                  projectUuid: this.uuid,
+                  uuid: row.component.uuid,
+                  name: row.component.name,
+                  version: row.component.version,
+                })
+              : '',
         },
         {
           title: this.$t('message.occurred_on'),
