@@ -3,7 +3,7 @@
     <filter-bar
       toolbar-id="componentSearchToolbar"
       :add-filter-options="addFilterOptions"
-      :active-filter-count="activeFilterCount"
+      :active-filter-count="activeFilterCount + (searchText ? 1 : 0)"
       @show-filter="showFilter"
       @clear-all="clearAllFilters"
     >
@@ -16,16 +16,6 @@
         operator="contains"
         v-model="groupFilter"
         @dismiss="onFilterDismiss('group')"
-      />
-      <text-filter-pill
-        v-if="isFilterVisible('name')"
-        ref="filter_name"
-        :field-label="$t('message.name')"
-        field-name="name"
-        icon="fa-cube"
-        operator="contains"
-        v-model="nameFilter"
-        @dismiss="onFilterDismiss('name')"
       />
       <text-filter-pill
         v-if="isFilterVisible('version')"
@@ -116,13 +106,13 @@
 
 <script>
 import $ from 'jquery';
-import Vue from 'vue';
 import common from '../../../shared/common';
 import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import xssFilters from 'xss-filters';
-import SeverityProgressBar from '@/views/components/SeverityProgressBar';
+import { componentCell, projectCell } from '@/shared/tableCells';
+import SeverityProgressBar from '@/views/components/SeverityProgressBar.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
 import TextFilterPill from '@/views/components/TextFilterPill.vue';
@@ -132,6 +122,7 @@ import DateTimeRangeFilterPill from '@/views/components/DateTimeRangeFilterPill.
 import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
+  name: 'package_metadata',
   metrics: 'metrics',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
   'hash_verification.status': 'package_artifact_metadata',
@@ -139,7 +130,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   group: true,
   purl: true,
   internal: false,
@@ -179,45 +169,56 @@ export default {
     DateTimeRangeFilterPill,
   },
   beforeMount() {
-    const q = this.$route.query;
-    if (q.group_contains)
-      this.groupFilter = { operator: 'contains', value: q.group_contains };
-    if (q.name_contains)
-      this.nameFilter = { operator: 'contains', value: q.name_contains };
-    if (q.version_contains)
-      this.versionFilter = { operator: 'contains', value: q.version_contains };
-    if (q.purl_prefix)
-      this.purlFilter = { operator: 'starts_with', value: q.purl_prefix };
-    if (q.cpe) this.cpeFilter = { operator: 'equals', value: q.cpe };
-    if (q.swid_tag_id_contains)
-      this.swidTagIdFilter = {
-        operator: 'contains',
-        value: q.swid_tag_id_contains,
-      };
-    if (q.hash && q.hash_type)
-      this.hashFilter = { hashType: q.hash_type, hash: q.hash };
-    if (
-      q.package_artifact_published_since ||
-      q.package_artifact_published_before
-    ) {
-      this.publishedFilter = {
-        since: q.package_artifact_published_since
-          ? Number(q.package_artifact_published_since)
-          : null,
-        before: q.package_artifact_published_before
-          ? Number(q.package_artifact_published_before)
-          : null,
-      };
-    }
-    if (q.show_inactive === 'true') this.showInactive = true;
-    if (q.project_latest_version === 'true') this.onlyLatestVersion = true;
+    this.applyRouteFilters();
+    this.tableOptions.searchText = this.searchText ?? '';
   },
   methods: {
+    applyRouteFilters() {
+      const q = this.$route.query;
+      const searchText = q.name_contains?.trim() || null;
+      if (searchText !== this.searchText) {
+        const table = this.$refs.table?.$refs.table;
+        if (table) {
+          table.resetSearch(searchText ?? '');
+        } else {
+          this.searchText = searchText;
+        }
+      }
+      this.groupFilter = q.group_contains
+        ? { operator: 'contains', value: q.group_contains }
+        : null;
+      this.versionFilter = q.version_contains
+        ? { operator: 'contains', value: q.version_contains }
+        : null;
+      this.purlFilter = q.purl_prefix
+        ? { operator: 'starts_with', value: q.purl_prefix }
+        : null;
+      this.cpeFilter = q.cpe ? { operator: 'equals', value: q.cpe } : null;
+      this.swidTagIdFilter = q.swid_tag_id_contains
+        ? { operator: 'contains', value: q.swid_tag_id_contains }
+        : null;
+      this.hashFilter =
+        q.hash && q.hash_type ? { hashType: q.hash_type, hash: q.hash } : null;
+      this.publishedFilter =
+        q.package_artifact_published_since ||
+        q.package_artifact_published_before
+          ? {
+              since: q.package_artifact_published_since
+                ? Number(q.package_artifact_published_since)
+                : null,
+              before: q.package_artifact_published_before
+                ? Number(q.package_artifact_published_before)
+                : null,
+            }
+          : null;
+      this.showInactive = q.show_inactive === 'true';
+      this.onlyLatestVersion = q.project_latest_version === 'true';
+    },
     clearAllFilters() {
+      this.$refs.table?.$refs.table?.resetSearch('');
       this._clearing = true;
       try {
         this.groupFilter = null;
-        this.nameFilter = null;
         this.versionFilter = null;
         this.purlFilter = null;
         this.cpeFilter = null;
@@ -239,8 +240,7 @@ export default {
       const params = {};
       if (this.groupFilter && this.groupFilter.value)
         params.group_contains = this.groupFilter.value;
-      if (this.nameFilter && this.nameFilter.value)
-        params.name_contains = this.nameFilter.value;
+      if (this.searchText) params.name_contains = this.searchText;
       if (this.versionFilter && this.versionFilter.value)
         params.version_contains = this.versionFilter.value;
       if (this.purlFilter && this.purlFilter.value)
@@ -276,7 +276,7 @@ export default {
       this.visibleColumns = fields;
     },
     initializeTooltips() {
-      $('[data-toggle="tooltip"]').tooltip({
+      $('[data-bs-toggle="tooltip"]').tooltip({
         trigger: 'hover',
       });
     },
@@ -293,6 +293,20 @@ export default {
       }
     },
   },
+  watch: {
+    $route(newRoute, oldRoute) {
+      if (newRoute.path !== oldRoute.path) {
+        return;
+      }
+      if (common.sameQueryParams(this.buildUrlQueryParams(), newRoute.query)) {
+        return;
+      }
+      this.applyRouteFilters();
+    },
+    searchText() {
+      this.syncQueryParams();
+    },
+  },
   computed: {
     allFilterDefs() {
       return [
@@ -301,7 +315,6 @@ export default {
           label: this.$t('message.group'),
           icon: 'fa-archive',
         },
-        { name: 'name', label: this.$t('message.name'), icon: 'fa-cube' },
         {
           name: 'version',
           label: this.$t('message.version'),
@@ -366,7 +379,7 @@ export default {
     return {
       visibleColumns: [],
       groupFilter: null,
-      nameFilter: null,
+      searchText: null,
       versionFilter: null,
       purlFilter: null,
       cpeFilter: null,
@@ -398,28 +411,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr('../components/' + row.uuid);
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' +
-                row.project.uuid +
-                '/dependencyGraph/' +
-                row.uuid,
-            );
-            return (
-              `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-toggle="tooltip" data-placement="bottom" title="Show in dependency graph"></i></a> ` +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter(value) {
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: row.project.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.group'),
@@ -478,37 +477,32 @@ export default {
           },
         },
         {
-          title: this.$t('message.project_name'),
+          title: this.$t('message.project'),
           field: 'project.name',
           sortable: false,
           visible: initialColumnVisible('project.name'),
-          formatter(_, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../projects/' + row.project.uuid,
-            );
-            let name = common.concatenateComponentName(
-              null,
-              row.project.name,
-              row.project.version,
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`;
-          },
+          formatter: (_, row) =>
+            projectCell(this.$router, {
+              uuid: row.project.uuid,
+              name: row.project.name,
+              version: row.project.version,
+            }),
         },
         {
           title: this.$t('message.license_name'),
           field: 'resolved_license.license_id',
           sortable: false,
           visible: initialColumnVisible('resolved_license.license_id'),
-          formatter(resolved_license, row) {
+          formatter: (resolved_license, row) => {
             if (typeof resolved_license === 'undefined') {
               return '-';
             }
 
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../licenses/' +
-                encodeURIComponent(row.resolved_license.license_id),
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
+            const { href } = this.$router.resolve({
+              name: 'License',
+              params: { licenseId: row.resolved_license.license_id },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
           },
         },
         {
@@ -527,7 +521,7 @@ export default {
         },
         buildHashVerificationColumn({
           $t: this.$t.bind(this),
-          vueFormatter: this.vueFormatter,
+          cell: this.cell,
           visible: initialColumnVisible('hash_verification.status'),
         }),
         {
@@ -547,27 +541,23 @@ export default {
               return '-';
             }
 
-            let ComponentClass = Vue.extend(SeverityProgressBar);
-            let progressBar = new ComponentClass({
-              propsData: {
-                vulnerabilities: metrics.vulnerabilities,
-                critical: metrics.critical,
-                high: metrics.high,
-                medium: metrics.medium,
-                low: metrics.low,
-                unassigned: metrics.unassigned,
-                $t: this.$t.bind(this),
-              },
+            return this.cell(SeverityProgressBar, {
+              vulnerabilities: metrics.vulnerabilities,
+              critical: metrics.critical,
+              high: metrics.high,
+              medium: metrics.medium,
+              low: metrics.low,
+              unassigned: metrics.unassigned,
             });
-            progressBar.$mount();
-            const html = progressBar.$el.outerHTML;
-            progressBar.$destroy();
-            return html;
           }.bind(this),
         },
       ],
       tableOptions: {
         toolbar: '#componentSearchToolbar',
+        search: true,
+        onSearch: (text) => {
+          this.searchText = text.trim() || null;
+        },
         showColumns: true,
         showRefresh: true,
         silentSort: false,
@@ -578,7 +568,7 @@ export default {
         sortOrder: 'asc',
         customSort: () => {},
         onPostBody: () => {
-          this.vueFormatterInit();
+          this.mountCells();
           this.initializeTooltips();
         },
         onSort: (name, order) => {

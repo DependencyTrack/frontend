@@ -1,22 +1,20 @@
 <template>
   <b-list-group-item>
     <div class="d-flex w-100 justify-content-between">
-      <span class="text-monospace text-break mr-3">{{ binding.subject }}</span>
+      <span class="font-monospace text-break me-3">{{ binding.subject }}</span>
       <b-button
         size="sm"
-        class="action-icon ml-3 flex-shrink-0"
+        class="action-icon ms-3 flex-shrink-0"
         v-on:click="$emit('removeClicked')"
-        v-b-tooltip.hover
-        :title="$t('admin.remove_workload_identity_binding')"
+        v-b-tooltip.hover="$t('admin.remove_workload_identity_binding')"
       >
         <span class="fa fa-trash-o"></span>
       </b-button>
     </div>
     <pre
       v-if="binding.condition"
-      class="binding-condition text-monospace small my-2"
-      >{{ binding.condition }}</pre
-    >
+      class="binding-condition font-monospace small my-2"
+      >{{ binding.condition }}</pre>
     <small class="binding-details text-muted mt-2">
       <span>{{ $t('message.provider') }}:</span>
       <span>{{ binding.provider_name }}</span>
@@ -35,6 +33,7 @@ export default {
   props: {
     binding: { type: Object, required: true },
   },
+  emits: ['removeClicked'],
   computed: {
     createdTimestamp() {
       return common.formatTimestamp(this.binding.created_at, true);
@@ -73,6 +72,6 @@ export default {
 }
 
 .action-icon .fa-trash-o {
-  color: var(--danger);
+  color: var(--dt-severity-critical-text);
 }
 </style>

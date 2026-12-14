@@ -1,4 +1,4 @@
-FROM nginxinc/nginx-unprivileged:1.31.6-alpine3.24@sha256:b54ac358b83fc6c965793fd271839b4ea4cdb6e99895bb19618cbc2ca152d972
+FROM nginx/nginx-unprivileged:1.31.11-alpine3.24-slim@sha256:bbe2a77dfa00129a3a321f4589d1c2c21d5ffb4be1d7912cca6a596e9357c957
 
 # Arguments that can be passed at build time
 ARG COMMIT_SHA=unknown
@@ -22,6 +22,8 @@ COPY ./dist ${APP_DIR}
 # Applying these changes allows the container to run via the OpenShift default SCC "Restricted" whereby arbitrary an UID and GID=0 are assigned
 RUN chown -R 101:0 ${APP_DIR} \
     && chmod -R g=u ${APP_DIR} \
+    # pull in security fixes released after the base image was built
+    && apk --no-cache upgrade \
     # add jq to easily manipulate config.json in entrypoint script
     && apk --no-cache add jq
 

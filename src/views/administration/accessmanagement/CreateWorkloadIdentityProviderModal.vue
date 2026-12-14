@@ -1,8 +1,7 @@
 <template>
   <b-modal
-    id="createWorkloadIdentityProviderModal"
+    v-model="visible"
     size="lg"
-    hide-header-close
     no-stacking
     no-close-on-backdrop
     :title="$t('admin.create_workload_identity_provider')"
@@ -20,12 +19,11 @@
       >
         <b-form-input
           id="workload-identity-provider-name-input"
-          v-model="name"
+          v-model.trim="name"
           maxlength="63"
           type="text"
           autofocus
           required
-          trim
           :state="nameState"
         />
       </b-form-group>
@@ -49,11 +47,10 @@
       >
         <b-form-input
           id="workload-identity-provider-issuer-input"
-          v-model="issuer"
+          v-model.trim="issuer"
           maxlength="255"
           type="text"
           required
-          trim
           :placeholder="issuerPlaceholder"
         />
       </b-form-group>
@@ -65,11 +62,10 @@
       >
         <b-form-input
           id="workload-identity-provider-audience-input"
-          v-model="audience"
+          v-model.trim="audience"
           maxlength="255"
           type="text"
           required
-          trim
           placeholder="https://dependencytrack.example.com"
         />
       </b-form-group>
@@ -93,11 +89,10 @@
       >
         <b-form-input
           id="workload-identity-provider-jwks-url-input"
-          v-model="jwksUrl"
+          v-model.trim="jwksUrl"
           maxlength="2048"
           type="url"
           required
-          trim
           :state="jwksUrlState"
         />
       </b-form-group>
@@ -112,7 +107,7 @@
         <b-form-textarea
           id="workload-identity-provider-jwks-input"
           v-model="jwks"
-          class="text-monospace"
+          class="font-monospace"
           rows="6"
           placeholder='{ "keys": [ ... ] }'
           required
@@ -140,16 +135,15 @@
       </b-form-group>
       <button type="submit" style="display: none" />
     </b-form>
-    <template v-slot:modal-footer="{ cancel, ok }">
-      <b-button size="md" variant="secondary" @click="cancel()">{{
+    <template v-slot:footer="{ cancel, ok }">
+      <b-button variant="secondary" @click="cancel()">{{
         $t('message.close')
       }}</b-button>
       <b-button
-        size="md"
         variant="primary"
         :disabled="!isValid || submitting"
         @click="ok()"
-        ><b-spinner v-if="submitting" small class="mr-1" />{{
+        ><b-spinner v-if="submitting" small class="me-1" />{{
           $t('message.create')
         }}</b-button
       >
@@ -166,8 +160,11 @@ import {
   isHttpsUrl,
   parseJwks,
 } from './workloadIdentity';
+import modalMixin from '@/mixins/modalMixin';
 
 export default {
+  mixins: [modalMixin],
+  emits: ['refreshTable'],
   data() {
     return {
       name: '',
@@ -281,7 +278,7 @@ export default {
         );
         this.$emit('refreshTable');
         this.$toastr.s(this.$t('admin.workload_identity_provider_created'));
-        this.$bvModal.hide('createWorkloadIdentityProviderModal');
+        this.visible = false;
       } catch (error) {
         console.error(error);
       } finally {

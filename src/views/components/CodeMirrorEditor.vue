@@ -2,7 +2,7 @@
   <div
     ref="editor"
     :style="{
-      border: '1px solid #52525e',
+      border: '1px solid var(--dt-border-control)',
       borderRadius: '0.25rem',
       maxWidth: maxWidth,
       height: initialHeight,
@@ -20,11 +20,35 @@ import { javascript } from '@codemirror/lang-javascript';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { setDiagnostics } from '@codemirror/lint';
 import { autocompletion } from '@codemirror/autocomplete';
+import { resolvedTheme } from '@/shared/theme';
+
+const lightTheme = EditorView.theme({
+  '&': {
+    color: 'var(--dt-text)',
+    backgroundColor: 'var(--dt-surface-input)',
+  },
+  '.cm-gutters': {
+    color: 'var(--dt-text-muted)',
+    backgroundColor: 'var(--dt-surface-recessed)',
+    borderRight: '1px solid var(--dt-border)',
+  },
+  '.cm-activeLine, .cm-activeLineGutter': {
+    backgroundColor: 'var(--dt-hover)',
+  },
+});
+
+function editorTheme(theme) {
+  return theme === 'dark' ? oneDark : lightTheme;
+}
+
+function readOnlyExtensions(readOnly) {
+  return [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+}
 
 export default {
   name: 'CodeMirrorEditor',
   props: {
-    value: String,
+    modelValue: String,
     readOnly: Boolean,
     markers: {
       type: Array,
@@ -50,30 +74,42 @@ export default {
       type: Function,
       default: null,
     },
+    label: {
+      type: String,
+      default: null,
+    },
+  },
+  emits: ['update:modelValue', 'save'],
+  computed: {
+    theme: () => resolvedTheme.value,
   },
   data() {
     return {
       view: null,
       readOnlyCompartment: new Compartment(),
+      themeCompartment: new Compartment(),
     };
   },
   mounted() {
     const self = this;
     const state = EditorState.create({
-      doc: this.value || '',
+      doc: this.modelValue || '',
       extensions: [
         basicSetup,
         this.language || javascript(),
         autocompletion({
           override: this.completionSource ? [this.completionSource] : [],
         }),
-        oneDark,
+        this.themeCompartment.of(editorTheme(this.theme)),
         ...(this.lineWrapping ? [EditorView.lineWrapping] : []),
-        this.readOnlyCompartment.of(EditorState.readOnly.of(this.readOnly)),
+        ...(this.label
+          ? [EditorView.contentAttributes.of({ 'aria-label': this.label })]
+          : []),
+        this.readOnlyCompartment.of(readOnlyExtensions(this.readOnly)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const val = update.state.doc.toString();
-            self.$emit('input', val);
+            self.$emit('update:modelValue', val);
             self.updateMinHeight(update.state.doc);
             if (self.$refs.editor) {
               self.$refs.editor.dispatchEvent(new Event('keyup'));
@@ -84,8 +120,10 @@ export default {
           keymap.of([
             {
               key: 'Mod-s',
-              run: () => {
-                self.$emit('save');
+              run: (view) => {
+                if (!view.state.readOnly) {
+                  self.$emit('save');
+                }
                 return true;
               },
             },
@@ -110,7 +148,7 @@ export default {
       this.applyMarkers(this.markers);
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.view) {
       this.view.destroy();
       this.view = null;
@@ -152,7 +190,7 @@ export default {
               severity: 'error',
               message: marker.message,
             };
-          } catch (e) {
+          } catch {
             return null;
           }
         })
@@ -161,7 +199,7 @@ export default {
     },
   },
   watch: {
-    value(newVal) {
+    modelValue(newVal) {
       if (this.view && newVal !== this.view.state.doc.toString()) {
         this.view.dispatch({
           changes: {
@@ -176,13 +214,20 @@ export default {
       if (this.view) {
         this.view.dispatch({
           effects: this.readOnlyCompartment.reconfigure(
-            EditorState.readOnly.of(newVal),
+            readOnlyExtensions(newVal),
           ),
         });
       }
     },
     markers(newMarkers) {
       this.applyMarkers(newMarkers);
+    },
+    theme(newTheme) {
+      if (this.view) {
+        this.view.dispatch({
+          effects: this.themeCompartment.reconfigure(editorTheme(newTheme)),
+        });
+      }
     },
   },
 };

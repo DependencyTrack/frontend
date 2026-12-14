@@ -1,8 +1,7 @@
 <template>
   <b-modal
-    :id="modalId"
+    v-model="visible"
     size="lg"
-    hide-header-close
     no-close-on-backdrop
     :title="$t('admin.create_workload_identity_binding')"
     @show="onShow"
@@ -17,6 +16,7 @@
         :label-for="`${modalId}-provider`"
       >
         <multiselect
+          v-multiselect-label
           :id="`${modalId}-provider`"
           v-model="provider"
           :placeholder="$t('admin.select_workload_identity_provider')"
@@ -31,18 +31,17 @@
           :max-height="250"
           track-by="name"
           label="name"
-          open-direction="bottom"
           select-label=""
           deselect-label=""
           @search-change="onProviderSearchChange"
         >
-          <template slot="option" slot-scope="{ option }">
+          <template v-slot:option="{ option }">
             <strong>{{ option.name }}</strong>
             <small class="text-muted d-block"
               >{{ option.type }} &middot; {{ option.issuer }}</small
             >
           </template>
-          <template slot="noResult">
+          <template v-slot:noResult>
             {{ $t('admin.no_workload_identity_providers_found') }}
           </template>
         </multiselect>
@@ -57,12 +56,11 @@
       >
         <b-form-input
           :id="`${modalId}-subject`"
-          v-model="subject"
-          class="text-monospace"
+          v-model.trim="subject"
+          class="font-monospace"
           maxlength="512"
           type="text"
           required
-          trim
           :placeholder="subjectPlaceholder"
           :state="subjectState"
         />
@@ -72,20 +70,19 @@
         :description="$t('admin.workload_identity_condition_description')"
       >
         <code-mirror-editor
-          :value="condition"
+          :modelValue="condition"
           :markers="conditionMarkers"
           :completion-source="celCompletionSource"
-          @input="onConditionInput"
+          @update:modelValue="onConditionInput"
           @save="createBinding"
         />
       </b-form-group>
     </b-form>
-    <template v-slot:modal-footer="{ cancel }">
-      <b-button size="md" variant="secondary" @click="cancel()">{{
+    <template v-slot:footer="{ cancel }">
+      <b-button variant="secondary" @click="cancel()">{{
         $t('message.cancel')
       }}</b-button>
       <b-button
-        size="md"
         variant="primary"
         :disabled="!isValid || submitting"
         @click="createBinding"
@@ -102,11 +99,14 @@ import { createCelCompletionSource } from '@/views/policy/celCompletions';
 import common from '@/shared/common';
 import { celErrorsToMarkers } from '@/shared/utils';
 import { SUBJECT_PATTERN } from './workloadIdentity';
+import modalMixin from '@/mixins/modalMixin';
 
 export default {
+  mixins: [modalMixin],
   props: {
     name: { type: String, required: true },
   },
+  emits: ['created'],
   components: {
     CodeMirrorEditor,
     Multiselect,
@@ -181,7 +181,7 @@ export default {
       return !!this.provider && this.subjectState === true;
     },
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearTimeout(this.searchDebounceTimer);
   },
   methods: {
@@ -242,7 +242,7 @@ export default {
         });
         this.$emit('created');
         this.$toastr.s(this.$t('admin.workload_identity_binding_created'));
-        this.$bvModal.hide(this.modalId);
+        this.visible = false;
       } catch (error) {
         const response = error.response;
         if (response && response.status === 400 && response.data) {

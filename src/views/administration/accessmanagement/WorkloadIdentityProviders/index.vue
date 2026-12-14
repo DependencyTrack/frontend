@@ -6,9 +6,8 @@
       </p>
       <div id="customToolbar">
         <b-button
-          size="md"
-          variant="outline-primary"
-          v-b-modal.createWorkloadIdentityProviderModal
+          variant="primary"
+          @click="showCreateWorkloadIdentityProviderModal = true"
         >
           <span class="fa fa-plus"></span> {{ $t('message.create') }}
         </b-button>
@@ -20,7 +19,10 @@
         :options="options"
       />
     </b-card-body>
-    <create-workload-identity-provider-modal v-on:refreshTable="refreshTable" />
+    <create-workload-identity-provider-modal
+      v-model="showCreateWorkloadIdentityProviderModal"
+      v-on:refreshTable="refreshTable"
+    />
   </b-card>
 </template>
 
@@ -44,23 +46,24 @@ export default {
     CreateWorkloadIdentityProviderModal,
   },
   mounted() {
-    EventBus.$on(this.rowEvents.update, (index, row) => {
+    EventBus.on(this.rowEvents.update, (index, row) => {
       const table = this.$refs.table.$refs.table;
       table.updateRow({ index, row, replace: true });
       table.expandRow(index);
     });
-    EventBus.$on(this.rowEvents.delete, () => {
+    EventBus.on(this.rowEvents.delete, () => {
       this.refreshTable();
     });
   },
-  beforeDestroy() {
-    EventBus.$off(this.rowEvents.update);
-    EventBus.$off(this.rowEvents.delete);
+  beforeUnmount() {
+    EventBus.off(this.rowEvents.update);
+    EventBus.off(this.rowEvents.delete);
   },
   data() {
     const textFormatter = (value) =>
       xssFilters.inHTMLData(common.valueWithDefault(value, ''));
     return {
+      showCreateWorkloadIdentityProviderModal: false,
       searchText: null,
       rowEvents: {
         update: 'admin:workloadidentityproviders:rowUpdate',
@@ -98,17 +101,13 @@ export default {
         detailViewIcon: false,
         detailViewByClick: true,
         detailFormatter: (index, row) => {
-          return this.vueFormatter({
-            render: () => (
-              <WorkloadIdentityProviderDetails
-                row={row}
-                index={index}
-                rowEvents={this.rowEvents}
-              />
-            ),
+          return this.cell(WorkloadIdentityProviderDetails, {
+            row,
+            index,
+            rowEvents: this.rowEvents,
           });
         },
-        onExpandRow: this.vueFormatterInit,
+        onExpandRow: this.mountCells,
         toolbar: '#customToolbar',
       },
     };

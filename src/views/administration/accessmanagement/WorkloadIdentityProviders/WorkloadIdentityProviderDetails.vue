@@ -7,7 +7,7 @@
           :label="$t('message.name')"
           input-group-size="mb-3"
           type="text"
-          :value="row.name"
+          :modelValue="row.name"
           :readonly="true"
         />
         <b-input-group-form-input
@@ -15,7 +15,7 @@
           :label="$t('message.type')"
           input-group-size="mb-3"
           type="text"
-          :value="row.type"
+          :modelValue="row.type"
           :readonly="true"
         />
         <b-form-group
@@ -25,10 +25,9 @@
         >
           <b-form-input
             :id="`${idPrefix}-issuer`"
-            v-model="issuer"
+            v-model.trim="issuer"
             maxlength="255"
             type="text"
-            trim
           />
         </b-form-group>
         <b-form-group
@@ -38,10 +37,9 @@
         >
           <b-form-input
             :id="`${idPrefix}-audience`"
-            v-model="audience"
+            v-model.trim="audience"
             maxlength="255"
             type="text"
-            trim
           />
         </b-form-group>
         <b-form-group
@@ -79,10 +77,9 @@
         >
           <b-form-input
             :id="`${idPrefix}-jwks-url`"
-            v-model="jwksUrl"
+            v-model.trim="jwksUrl"
             maxlength="2048"
             type="url"
-            trim
             :state="jwksUrlState"
           />
         </b-form-group>
@@ -102,14 +99,14 @@
               v-for="keyId in row.jwks_key_ids"
               :key="keyId"
               variant="secondary"
-              class="text-monospace ml-1"
+              class="font-monospace ms-1"
               >{{ keyId }}</b-badge
             >
           </p>
           <b-form-textarea
             :id="`${idPrefix}-jwks`"
             v-model="jwks"
-            class="text-monospace"
+            class="font-monospace"
             rows="6"
             placeholder='{ "keys": [ ... ] }'
             :state="jwksState"
@@ -121,15 +118,15 @@
         </p>
         <div style="text-align: right">
           <b-button
-            variant="outline-primary"
+            variant="primary"
             :disabled="!hasChanges || !isValid || submitting"
             @click="updateProvider"
-            ><b-spinner v-if="submitting" small class="mr-1" />{{
+            ><b-spinner v-if="submitting" small class="me-1" />{{
               $t('message.update')
             }}</b-button
           >
           <b-button
-            class="ml-2"
+            class="ms-2"
             variant="outline-danger"
             @click="deleteProvider"
             >{{ $t('message.delete') }}</b-button
@@ -141,9 +138,8 @@
 </template>
 
 <script>
-import BInputGroupFormInput from '@/forms/BInputGroupFormInput';
+import BInputGroupFormInput from '@/forms/BInputGroupFormInput.vue';
 import EventBus from '../../../../shared/eventbus';
-import i18n from '../../../../i18n';
 import {
   MIN_SESSION_LIFETIME_SECONDS,
   MAX_SESSION_LIFETIME_SECONDS,
@@ -153,7 +149,6 @@ import {
 } from '../workloadIdentity';
 
 export default {
-  i18n,
   props: {
     index: { type: Number, required: true },
     row: { type: Object, required: true },
@@ -264,7 +259,7 @@ export default {
           jwks: this.sendsJwks ? parseJwks(this.jwks) : undefined,
         });
         const response = await this.axios.get(this.providerUrl);
-        EventBus.$emit(this.rowEvents.update, this.index, response.data);
+        EventBus.emit(this.rowEvents.update, this.index, response.data);
         this.$toastr.s(this.$t('message.updated'));
       } catch (error) {
         console.error(error);
@@ -273,20 +268,16 @@ export default {
       }
     },
     async deleteProvider() {
-      const confirmed = await this.$bvModal.msgBoxConfirm(
-        this.$t('admin.delete_workload_identity_provider_confirm'),
-        {
+      if (
+        !(await this.$confirmDelete({
           title: this.$t('admin.delete_workload_identity_provider'),
-          okVariant: 'danger',
-          okTitle: this.$t('message.delete'),
-          cancelTitle: this.$t('message.cancel'),
-          centered: true,
-        },
-      );
-      if (!confirmed) return;
+          message: this.$t('admin.delete_workload_identity_provider_confirm'),
+        }))
+      )
+        return;
       try {
         await this.axios.delete(this.providerUrl);
-        EventBus.$emit(this.rowEvents.delete, this.index);
+        EventBus.emit(this.rowEvents.delete, this.index);
         this.$toastr.s(this.$t('admin.workload_identity_provider_deleted'));
       } catch (error) {
         console.error(error);

@@ -11,7 +11,7 @@
         v-if="isFilterVisible('onlyOutdated')"
         :field-label="$t('message.outdated')"
         field-name="onlyOutdated"
-        icon="fa-exclamation-triangle"
+        icon="fa-arrow-circle-up"
         v-model="onlyOutdated"
       />
       <boolean-filter-pill
@@ -23,10 +23,10 @@
       />
       <template #actions>
         <b-button
-          size="sm"
           variant="outline-primary"
+          class="py-1"
           :title="$t('message.add_component')"
-          v-b-modal.projectAddComponentModal
+          @click="showProjectAddComponentModal = true"
           v-permission:or="[
             PERMISSIONS.PORTFOLIO_MANAGEMENT,
             PERMISSIONS.PORTFOLIO_MANAGEMENT_UPDATE,
@@ -36,8 +36,8 @@
           {{ $t('message.add') }}
         </b-button>
         <b-button
-          size="sm"
           variant="outline-danger"
+          class="py-1"
           :disabled="selectedCount === 0"
           :title="
             selectedCount === 0
@@ -54,8 +54,8 @@
           {{ $t('message.remove') }}
         </b-button>
         <b-dropdown
-          size="sm"
           variant="outline-primary"
+          toggle-class="py-1"
           :title="$t('message.download_component')"
           v-permission="PERMISSIONS.VIEW_PORTFOLIO"
         >
@@ -76,10 +76,10 @@
       :columns="columns"
       :options="tableOptions"
       page-size-storage-key="ProjectComponentsPageSize"
-      @total="onTotal"
       @visible-columns="onVisibleColumns"
     />
     <project-add-component-modal
+      v-model="showProjectAddComponentModal"
       :uuid="this.uuid"
       v-on:refreshTable="onComponentAdded"
     />
@@ -87,27 +87,26 @@
 </template>
 
 <script>
-import { compareVersions } from '@/shared/utils';
 import ComponentOccurrenceListModal from '@/views/portfolio/projects/ComponentOccurrenceListModal.vue';
-import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal';
+import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal.vue';
+import ModalLinkCell from '@/views/components/ModalLinkCell.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
 import $ from 'jquery';
-import Vue from 'vue';
 import xssFilters from 'xss-filters';
+import { componentCell } from '@/shared/tableCells';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import common from '../../../shared/common';
-import SeverityProgressBar from '../../components/SeverityProgressBar';
+import SeverityProgressBar from '../../components/SeverityProgressBar.vue';
 import { get } from 'lodash-es';
-import i18n from '@/i18n';
 import bootstrapTableMixin from '@/mixins/bootstrapTableMixin';
 import filterPillsMixin from '@/mixins/filterPillsMixin';
 import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
   metrics: 'metrics',
-  version: 'package_metadata',
+  name: 'package_metadata',
   latest_version: 'package_metadata',
   occurrence_count: 'occurrence_count',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
@@ -116,7 +115,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   'package_artifact_metadata.published_at': false,
   latest_version: false,
   group: true,
@@ -171,6 +169,7 @@ export default {
     );
     const sort = readSort();
     return {
+      showProjectAddComponentModal: false,
       onlyOutdated: false,
       onlyDirect: false,
       booleanFilters: ['onlyOutdated', 'onlyDirect'],
@@ -187,7 +186,7 @@ export default {
         },
         queryParams: () => ({}),
         onPostBody: () => {
-          this.vueFormatterInit();
+          this.mountCells();
           this.initializeTooltips();
           // Reloading a page rebuilds the rows, dropping any selection.
           this.updateSelectionCount();
@@ -226,7 +225,7 @@ export default {
           name: 'onlyOutdated',
           label: this.$t('message.outdated'),
           description: this.$t('message.only_outdated_tooltip'),
-          icon: 'fa-exclamation-triangle',
+          icon: 'fa-arrow-circle-up',
         },
       ];
       if (this.project && this.project.directDependencies) {
@@ -283,53 +282,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../components/' + row.uuid,
-            );
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' + this.uuid + '/dependencyGraph/' + row.uuid,
-            );
-            return (
-              `<a href="${dependencyGraphUrl}"<i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-toggle="tooltip" data-placement="bottom" title="Show in dependency graph"></i></a> ` +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter: (value, row) => {
-            const latest =
-              row.package_metadata && row.package_metadata.latest_version
-                ? row.package_metadata.latest_version
-                : null;
-            if (latest) {
-              const cmp = compareVersions(latest, row.version);
-              if (cmp > 0) {
-                return (
-                  '<span style="float:right" data-toggle="tooltip" data-placement="bottom" title="Risk: Outdated component. Current version is: ' +
-                  xssFilters.inHTMLData(latest) +
-                  '"><i class="fa fa-exclamation-triangle status-warning" aria-hidden="true"></i></span> ' +
-                  xssFilters.inHTMLData(row.version)
-                );
-              } else if (cmp < 0) {
-                return (
-                  '<span style="float:right" data-toggle="tooltip" data-placement="bottom" title="Risk: Unstable component. Current stable version is: ' +
-                  xssFilters.inHTMLData(latest) +
-                  '"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></span> ' +
-                  xssFilters.inHTMLData(row.version)
-                );
-              }
-              return (
-                '<span style="float:right" data-toggle="tooltip" data-placement="bottom" title="Component version is the latest available from the configured repositories"><i class="fa fa-check status-passed" aria-hidden="true"></i></span> ' +
-                xssFilters.inHTMLData(row.version)
-              );
-            }
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: this.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.published'),
@@ -398,7 +358,7 @@ export default {
         },
         buildHashVerificationColumn({
           $t: this.$t.bind(this),
-          vueFormatter: this.vueFormatter,
+          cell: this.cell,
           visible: initialColumnVisible('hash_verification.status'),
         }),
         {
@@ -406,13 +366,15 @@ export default {
           field: 'license',
           sortable: false,
           visible: initialColumnVisible('license'),
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (row.resolved_license) {
-              const licenseurl =
-                '../../../licenses/' + row.resolved_license.license_id;
+              const { href } = this.$router.resolve({
+                name: 'License',
+                params: { licenseId: row.resolved_license.license_id },
+              });
               return (
                 '<a href="' +
-                licenseurl +
+                xssFilters.inDoubleQuotedAttr(href) +
                 '">' +
                 xssFilters.inHTMLData(row.resolved_license.license_id) +
                 '</a>'
@@ -433,27 +395,18 @@ export default {
           sortable: false,
           class: 'tight',
           visible: initialColumnVisible('occurrence_count'),
-          formatter: (value, row, index) => {
+          formatter: (value, row) => {
             if (value) {
-              return this.vueFormatter({
-                i18n,
-                components: { ComponentOccurrenceListModal },
-                template: `
-                  <div>
-                    <b-link v-b-modal="\`componentOccurrenceListModal-${index}\`">{{ value }}</b-link>
-                    <component-occurrence-list-modal :component-uuid="componentUuid" :component-name="componentName" :index="index"/>
-                  </div>`,
-                data() {
-                  return {
-                    index: index,
-                    componentUuid: row.uuid,
-                    componentName: row.name,
-                    value: value,
-                  };
+              return this.cell(ModalLinkCell, {
+                text: value,
+                modal: ComponentOccurrenceListModal,
+                modalProps: {
+                  componentUuid: row.uuid,
+                  componentName: row.name,
                 },
               });
             }
-            return `<span style="float:right" data-toggle="tooltip" data-placement="bottom" title="${this.$t('message.occurrences_none_hint')}"><i class="fa fa-question-circle" aria-hidden="true"></i></span> ${value}`;
+            return `<span class="d-flex justify-content-between gap-1">${value}<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="${this.$t('message.occurrences_none_hint')}"><i class="fa fa-question-circle" aria-hidden="true"></i></span></span>`;
           },
         },
         {
@@ -472,42 +425,37 @@ export default {
             if (metrics == null) {
               return '-';
             }
-            const ComponentClass = Vue.extend(SeverityProgressBar);
-            const progressBar = new ComponentClass({
-              propsData: {
-                vulnerabilities: metrics.vulnerabilities,
-                critical: metrics.critical,
-                high: metrics.high,
-                medium: metrics.medium,
-                low: metrics.low,
-                unassigned: metrics.unassigned,
-                $t: this.$t.bind(this),
-              },
+            return this.cell(SeverityProgressBar, {
+              vulnerabilities: metrics.vulnerabilities,
+              critical: metrics.critical,
+              high: metrics.high,
+              medium: metrics.medium,
+              low: metrics.low,
+              unassigned: metrics.unassigned,
             });
-            progressBar.$mount();
-            const html = progressBar.$el.outerHTML;
-            progressBar.$destroy();
-            return html;
           },
         },
       ];
     },
     initializeTooltips() {
-      $('[data-toggle="tooltip"]').tooltip({
+      $('[data-bs-toggle="tooltip"]').tooltip({
         trigger: 'hover',
       });
     },
     onVisibleColumns(fields) {
       this.visibleColumns = fields;
     },
-    onTotal(total) {
-      this.$emit('total', total != null ? total : '?');
-    },
-    removeDependencies() {
+    async removeDependencies() {
       const bt = this.innerBootstrapTable();
       if (!bt) return;
       const selections = bt.getSelections();
       if (selections.length === 0) return;
+      if (
+        !(await this.$confirmDelete({
+          title: this.$t('message.remove_component'),
+        }))
+      )
+        return;
       for (let i = 0; i < selections.length; i++) {
         const url = `${this.$api.BASE_URL}/${this.$api.URL_COMPONENT}/${selections[i].uuid}`;
         this.axios

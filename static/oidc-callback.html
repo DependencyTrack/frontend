@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Waiting...</title>
+</head>
+<body>
+    <script type="module">
+        import axios from "axios";
+        import { createOidcClient } from "../src/shared/oidcClient.js";
+        import { toAppPath } from "../src/shared/redirect.js";
+
+        axios.get("./config.json")
+            .then((response) => {
+                let config = response.data;
+
+                return createOidcClient({
+                    issuer: config.OIDC_ISSUER,
+                    clientId: config.OIDC_CLIENT_ID,
+                    scope: config.OIDC_SCOPE,
+                    flow: config.OIDC_FLOW,
+                    redirectUri: window.location.origin + window.location.pathname
+                });
+            })
+            .then((oidcUserManager) => {
+                return oidcUserManager.signinRedirectCallback();
+            })
+            .then((user) => {
+                const redirectTo = user.state;
+                // The state is router-relative, and `..` is the app root from this page.
+                const target = toAppPath(redirectTo);
+                window.location.replace(target ? ".." + target : "../");
+            })
+            .catch((err) => {
+                console.log(err);
+                if (err.error) {
+                    sessionStorage.setItem("oidc.error", [err.error, err.error_description].filter(Boolean).join(": "));
+                }
+                window.location.replace("../login?error=oidc");
+            });
+    </script>
+</body>
+</html>

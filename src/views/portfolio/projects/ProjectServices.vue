@@ -21,16 +21,16 @@
 
 <script>
 import $ from 'jquery';
-import Vue from 'vue';
 import common from '../../../shared/common';
-import SeverityProgressBar from '../../components/SeverityProgressBar';
+import SeverityProgressBar from '../../components/SeverityProgressBar.vue';
 import xssFilters from 'xss-filters';
+import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
 import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import FilterBar from '../../components/FilterBar.vue';
 import { loadUserPreferencesForBootstrapTable } from '@/shared/utils';
 
 export default {
-  mixins: [filterPillsMixin],
+  mixins: [bootstrapTableMixin, filterPillsMixin],
   components: {
     FilterBar,
   },
@@ -44,11 +44,12 @@ export default {
           title: this.$t('message.name'),
           field: 'name',
           sortable: true,
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../services/' + row.uuid,
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`;
+          formatter: (value, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Service',
+              params: { uuid: row.uuid },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`;
           },
         },
         {
@@ -94,27 +95,23 @@ export default {
               return '-'; // No vulnerability info available
             }
 
-            // Programmatically instantiate SeverityProgressBar Vue component
-            let ComponentClass = Vue.extend(SeverityProgressBar);
-            let progressBar = new ComponentClass({
-              propsData: {
-                vulnerabilities: metrics.vulnerabilities,
-                critical: metrics.critical,
-                high: metrics.high,
-                medium: metrics.medium,
-                low: metrics.low,
-                unassigned: metrics.unassigned,
-                $t: this.$t.bind(this),
-              },
+            return this.cell(SeverityProgressBar, {
+              vulnerabilities: metrics.vulnerabilities,
+              critical: metrics.critical,
+              high: metrics.high,
+              medium: metrics.medium,
+              low: metrics.low,
+              unassigned: metrics.unassigned,
             });
-            progressBar.$mount();
-            return progressBar.$el.outerHTML;
           }.bind(this),
         },
       ],
       data: [],
       options: {
-        onPostBody: this.initializeTooltips,
+        onPostBody: () => {
+          this.mountCells();
+          this.initializeTooltips();
+        },
         search: true,
         showColumns: true,
         showRefresh: true,
@@ -176,19 +173,14 @@ export default {
   },
   methods: {
     initializeTooltips: function () {
-      $('[data-toggle="tooltip"]').tooltip();
+      $('[data-bs-toggle="tooltip"]').tooltip();
     },
-    tableLoaded: function (data) {
+    tableLoaded: function () {
       loadUserPreferencesForBootstrapTable(
         this,
         'ProjectServices',
         this.$refs.table.columns,
       );
-      if (data && Object.prototype.hasOwnProperty.call(data, 'total')) {
-        this.$emit('total', data.total);
-      } else {
-        this.$emit('total', '?');
-      }
     },
     refreshTable: function () {
       this.$refs.table.refresh({

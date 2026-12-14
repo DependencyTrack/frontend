@@ -5,48 +5,38 @@
 .filter-pill-wrapper.filter-pill-active {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--bs-primary);
   border-radius: 20px;
-  color: var(--primary);
+  color: var(--bs-primary);
 }
 
-.filter-pill-wrapper.filter-pill-active:hover,
-.filter-pill-wrapper.filter-pill-active:has(.show) {
-  background-color: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
-}
-
-.filter-pill-wrapper.filter-pill-active:hover .filter-pill-segment-value,
-.filter-pill-wrapper.filter-pill-active:has(.show) .filter-pill-segment-value {
-  color: inherit;
-}
-
-.filter-pill-wrapper >>> .btn-outline-primary {
+.filter-pill-wrapper :deep(.btn-outline-primary) {
   border-radius: 20px;
   font-size: 0.85rem;
 }
 
 /* Strip button chrome when wrapper owns the pill border */
-.filter-pill-wrapper.filter-pill-active >>> .btn-outline-primary {
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary) {
   padding: 0;
   border: none !important;
+  border-radius: 20px 0 0 20px;
   background: transparent !important;
   color: inherit !important;
   box-shadow: none !important;
 }
 
-/* Restore visual feedback for dropdown-open / focus / active states */
-.filter-pill-wrapper.filter-pill-active >>> .show > .btn-outline-primary,
-.filter-pill-wrapper.filter-pill-active >>> .btn-outline-primary:focus,
-.filter-pill-wrapper.filter-pill-active >>> .btn-outline-primary:active {
-  background: var(--primary) !important;
-  color: #fff !important;
+/* Fill only the part that opens the editor, so it reads apart from the clear button */
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:hover),
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary.show),
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:focus),
+.filter-pill-wrapper.filter-pill-active :deep(.btn-outline-primary:active) {
+  background: var(--bs-primary) !important;
+  color: var(--dt-on-accent) !important;
 }
 
 /* The form owns all padding, and clipping keeps the footer flush with the
    menu's rounded bottom corners. */
-.filter-pill-wrapper >>> .dropdown-menu {
+.filter-pill-wrapper :deep(.dropdown-menu) {
   padding: 0;
   overflow: hidden;
 }
@@ -67,7 +57,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-top: 1px solid rgb(255 255 255 / 10%);
+  border-top: 1px solid var(--dt-border);
 }
 
 .filter-pill-footer-clear {
@@ -89,22 +79,26 @@
 }
 
 .filter-pill-segment + .filter-pill-segment {
-  border-left: 1px solid rgb(255 255 255 / 20%);
-}
-
-.filter-pill-wrapper.filter-pill-active:hover
-  .filter-pill-segment
-  + .filter-pill-segment,
-.filter-pill-wrapper.filter-pill-active:hover .filter-pill-clear,
-.filter-pill-wrapper.filter-pill-active:has(.show)
-  .filter-pill-segment
-  + .filter-pill-segment,
-.filter-pill-wrapper.filter-pill-active:has(.show) .filter-pill-clear {
-  border-left-color: rgb(255 255 255 / 25%);
+  border-left: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
 }
 
 .filter-pill-segment-value {
-  color: var(--primary-lighter);
+  color: var(--bs-body-color);
+}
+
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:hover)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary.show)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:focus)
+  .filter-pill-segment-value,
+.filter-pill-wrapper.filter-pill-active
+  :deep(.btn-outline-primary:active)
+  .filter-pill-segment-value {
+  color: inherit;
 }
 
 /* --- External clear button (sibling of b-dropdown) --- */
@@ -114,19 +108,18 @@
   align-items: center;
   padding: 0 0.5rem;
   border: none;
-  border-left: 1px solid rgb(255 255 255 / 20%);
+  border-left: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
   border-radius: 0 20px 20px 0;
   background: transparent;
-  color: inherit;
+  color: var(--dt-text-muted);
   cursor: pointer;
-  opacity: 0.6;
   font-size: 0.85rem;
 }
 
 .filter-pill-clear:hover,
 .filter-pill-clear:focus {
-  background: rgb(0 0 0 / 12%);
-  opacity: 1;
+  background: var(--dt-hover);
+  color: var(--bs-body-color);
 }
 
 .filter-pill-clear:focus-visible {
@@ -137,12 +130,14 @@
 /* --- Clear segment (used by BooleanFilterPill) --- */
 
 .filter-pill-segment-clear {
+  border-radius: 0 20px 20px 0;
   cursor: pointer;
   opacity: 0.6;
 }
 
 .filter-pill-segment-clear:hover,
 .filter-pill-segment-clear:focus {
+  background: var(--dt-hover);
   opacity: 1;
 }
 
@@ -158,14 +153,8 @@
   align-items: stretch;
   font-size: 0.85rem;
   padding: 0;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--bs-primary);
   border-radius: 20px;
-  color: var(--primary);
+  color: var(--bs-primary);
   white-space: nowrap;
-}
-
-.boolean-filter-pill:hover {
-  background-color: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
 }

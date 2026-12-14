@@ -1,12 +1,12 @@
 import common from '@/shared/common';
+import { toAppPath } from '@/shared/redirect';
 import i18n from '@/i18n';
 import {
   INVALID_SORT_FIELD_PROBLEM_TYPE,
   TIMEOUT_PROBLEM_TYPE,
 } from '@/shared/problemDetails';
 import flexVerCompare from 'flexver/dist/module';
-import Vue from 'vue';
-import xssFilters from 'xss-filters';
+import { toastr } from '@/plugins/toastr';
 
 export function handleTableLoadError(problem, { fallback = true } = {}) {
   if (
@@ -31,19 +31,19 @@ export function handleTableLoadError(problem, { fallback = true } = {}) {
         localStorage.removeItem(prefix + 'SortOrder');
       }
     }
-    Vue.prototype.$toastr.w(
-      i18n.t('message.table_sort_preference_reset', {
-        field: xssFilters.inHTMLData(staleField),
+    toastr.w(
+      i18n.global.t('message.table_sort_preference_reset', {
+        field: staleField,
       }),
     );
     return true;
   }
   if (problem && problem.type === TIMEOUT_PROBLEM_TYPE) {
-    Vue.prototype.$toastr.w(i18n.t('message.table_load_timeout'));
+    toastr.w(i18n.global.t('message.table_load_timeout'));
     return true;
   }
   if (fallback) {
-    Vue.prototype.$toastr.e(i18n.t('message.table_load_error'));
+    toastr.e(i18n.global.t('message.table_load_error'));
   }
   return false;
 }
@@ -113,74 +113,27 @@ export function getUrlVar(name) {
 /**
  * retrieves the redirect to url from query param but only if it save for redirection
  * @param {Router} router
- * @returns {string} redirect to url if it save for redirection
+ * @returns {string} the normalized router-relative redirect, or undefined if it is not save
  */
 export function getRedirectUrl(router) {
-  return router.currentRoute.query.redirect &&
-    isUrlSaveForRedirect(router.currentRoute.query.redirect)
-    ? router.currentRoute.query.redirect
-    : undefined;
+  return toAppPath(router.currentRoute.value.query.redirect);
 }
 
-// An array of acceptable root context paths defined in the UI.
-const acceptableRootContextPaths = [
-  '/dashboard',
-  '/projects',
-  '/components',
-  '/services',
-  '/vulnerabilities',
-  '/licenses',
-  '/policy',
-  '/admin',
-  '/project',
-  '/component',
-  '/vulnerability',
-  '/license',
-  '/vulnerabilityAudit',
-  '/policyViolationAudit',
-  '/login',
-  '/change-password',
-];
-
-/**
- * checks if the given url is save for redirecting.
- * @param {string} redirectUrl the url to check.
- * @returns {Boolean}
- */
-export function isUrlSaveForRedirect(redirectUrl) {
-  const contextRoot = getContextPath();
-  try {
-    const resultingUrl = new URL(redirectUrl, window.location.origin);
-    return (
-      resultingUrl.origin === window.location.origin && // catches redirectUrls like //foo.bar
-      /^https?:$/.test(resultingUrl.protocol) && // catches file and blob protocol because for "blob:https://mozilla.org" origin will be returned as "https://mozilla.org".
-      acceptableRootContextPaths
-        .map((r) => contextRoot + r)
-        .some((p) => redirectUrl.startsWith(p))
-    );
-  } catch (invalidUrl) {
-    return false;
+export function setPageTitle(title) {
+  if (title) {
+    document.title = `${title} - Dependency-Track`;
   }
 }
 
-/**
- * Returns the context from which the webapp is running.
- */
-export function getContextPath() {
-  if (
-    acceptableRootContextPaths.some((p) =>
-      window.location.pathname.startsWith(p),
-    )
-  ) {
-    // App is deployed in the root context. Return an empty string.
-    return '';
-  } else {
-    // App is deployed in a non-root context. Return the context.
-    return window.location.pathname.substring(
-      0,
-      window.location.pathname.indexOf('/', 2),
-    );
-  }
+export function getStyle(property) {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(property)
+    .trim();
+}
+
+export function hexToRgba(hex, opacity) {
+  const [r, g, b] = hex.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
+  return `rgba(${r}, ${g}, ${b}, ${opacity / 100})`;
 }
 
 export function loadUserPreferencesForBootstrapTable(_this, id, columns) {

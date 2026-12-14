@@ -2,6 +2,7 @@ import jQuery from 'jquery';
 
 export default {
   data: () => ({
+    booleanFilters: [],
     pendingFilters: {},
   }),
   computed: {
@@ -23,7 +24,8 @@ export default {
       this.$watch(dataKey, (val) => {
         if (!isBoolean) {
           const hasValue = Array.isArray(val) ? val.length > 0 : !!val;
-          if (hasValue) this.$set(this.pendingFilters, name, false);
+          if (hasValue)
+            this.pendingFilters = { ...this.pendingFilters, [name]: false };
         }
         if (!this._clearing && typeof this.refreshTable === 'function') {
           this.refreshTable();
@@ -50,7 +52,7 @@ export default {
       }
     });
   },
-  beforeDestroy() {
+  beforeUnmount() {
     const table = this._queryEl('table');
     if (table) {
       jQuery(table).off('post-body.bs.table.filterPillsMixin');
@@ -74,23 +76,19 @@ export default {
       const search = toolbar.querySelector(':scope > .search');
       const columns = toolbar.querySelector(':scope > .columns');
       if (!search && !columns) return;
+      const actions = filterBar.querySelector(':scope > .filter-bar-actions');
       [search, columns].filter(Boolean).forEach((el, index) => {
         el.style.setProperty('float', 'none', 'important');
         el.style.marginLeft = index === 0 ? 'auto' : '0.5rem';
         el.style.flexShrink = '0';
         el.style.alignSelf = 'flex-start';
-        el.style.borderLeft = '1px solid rgb(255 255 255 / 10%)';
-        el.style.paddingLeft = '0.5rem';
-        el.querySelectorAll('.form-control').forEach((input) => {
-          input.classList.add('form-control-sm');
-        });
         el.querySelectorAll('.btn').forEach((btn) => {
           if (!btn.getAttribute('aria-label') && !btn.textContent.trim()) {
             const title = btn.getAttribute('title') || btn.getAttribute('name');
             if (title) btn.setAttribute('aria-label', title);
           }
         });
-        filterBar.appendChild(el);
+        filterBar.insertBefore(el, el === search ? actions : null);
       });
     },
     hasFilterValue(name) {
@@ -108,7 +106,7 @@ export default {
         this[name] = true;
         return;
       }
-      this.$set(this.pendingFilters, name, true);
+      this.pendingFilters = { ...this.pendingFilters, [name]: true };
       this.$nextTick(() => {
         this.$nextTick(() => {
           const ref = this.$refs['filter_' + name];
@@ -119,7 +117,7 @@ export default {
       });
     },
     onFilterDismiss(name) {
-      this.$set(this.pendingFilters, name, false);
+      this.pendingFilters = { ...this.pendingFilters, [name]: false };
     },
     clearAllFilters() {
       this._clearing = true;
