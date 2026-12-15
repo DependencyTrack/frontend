@@ -12,6 +12,18 @@
         }}</b-form-checkbox>
       </b-form-group>
       <b-form-group
+        :label="$t('admin.original_bom_retention')"
+        label-size="lg"
+        label-class="fw-bold pt-0 mb-2"
+      >
+        <b-form-checkbox v-model="isOriginalBomRetentionEnabled" switch>{{
+          $t('admin.retain_original_boms')
+        }}</b-form-checkbox>
+        <b-form-text>
+          {{ $t('admin.original_bom_retention_help') }}
+        </b-form-text>
+      </b-form-group>
+      <b-form-group
         :label="$t('admin.bom_validation')"
         label-size="lg"
         label-class="fw-bold pt-0 mb-2"
@@ -92,6 +104,7 @@ export default {
   data() {
     return {
       isCycloneDXEnabled: false,
+      isOriginalBomRetentionEnabled: false,
       bomValidationMode: '',
       bomValidationTagsExclusive: [],
       bomValidationTagsInclusive: [],
@@ -104,6 +117,11 @@ export default {
           groupName: 'artifact',
           propertyName: 'cyclonedx.enabled',
           propertyValue: this.isCycloneDXEnabled,
+        },
+        {
+          groupName: 'artifact',
+          propertyName: 'bom.original.retention.enabled',
+          propertyValue: this.isOriginalBomRetentionEnabled,
         },
         {
           groupName: 'artifact',
@@ -133,6 +151,11 @@ export default {
         switch (item.propertyName) {
           case 'cyclonedx.enabled':
             this.isCycloneDXEnabled = common.toBoolean(item.propertyValue);
+            break;
+          case 'bom.original.retention.enabled':
+            this.isOriginalBomRetentionEnabled = common.toBoolean(
+              item.propertyValue,
+            );
             break;
           case 'bom.validation.mode':
             this.bomValidationMode = item.propertyValue;
