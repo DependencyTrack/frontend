@@ -225,7 +225,7 @@ function configRoutes() {
           },
         },
         {
-          path: '/components/:uuid/:tab(overview|vulnerabilities)?',
+          path: '/components/:uuid/:tab(overview|vulnerabilities|dependants)?',
           name: 'Component',
           props: (route) => ({ uuid: route.params.uuid }),
           component: Component,

@@ -82,6 +82,16 @@
           v-on:total="totalVulnerabilities = $event"
         />
       </b-tab>
+      <b-tab ref="dependants" lazy @click="routeTo('dependants')">
+        <template #title>
+          <i class="fa fa-sitemap"></i> {{ $t('message.dependants') }}
+        </template>
+        <component-dependants
+          v-if="component.project"
+          :project-uuid="component.project.uuid"
+          :component-uuid="uuid"
+        />
+      </b-tab>
     </b-tabs>
     <component-details-modal
       v-model="showComponentDetailsModal"
@@ -107,6 +117,7 @@ import common from '../../../shared/common';
 import { cloneDeep } from 'lodash-es';
 import SeverityCircles from '../../components/SeverityCircles.vue';
 import ComponentDashboard from './ComponentDashboard.vue';
+import ComponentDependants from './ComponentDependants.vue';
 import ComponentVulnerabilities from './ComponentVulnerabilities.vue';
 import EventBus from '../../../shared/eventbus';
 import { setPageTitle } from '../../../shared/utils';
@@ -122,6 +133,7 @@ export default {
     ComponentCreatePropertyModal,
     ComponentPropertiesModal,
     ComponentDashboard,
+    ComponentDependants,
     ComponentVulnerabilities,
     SeverityCircles,
     ComponentDetailsModal,
