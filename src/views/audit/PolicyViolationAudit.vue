@@ -105,6 +105,7 @@ import filterPillsMixin from '@/mixins/filterPillsMixin';
 import auditDrawerMixin from '@/mixins/auditDrawerMixin';
 import common from '@/shared/common';
 import xssFilters from 'xss-filters';
+import { componentCell, projectCell } from '@/shared/tableCells';
 import { loadUserPreferencesForBootstrapTable } from '@/shared/utils';
 import FilterBar from '@/views/components/FilterBar.vue';
 import MultiSelectFilterPill from '@/views/components/MultiSelectFilterPill.vue';
@@ -324,46 +325,26 @@ export default {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (_value, row) => {
-            if (row.component) {
-              let url = xssFilters.uriInUnQuotedAttr(
-                '../../../components/' + row.component.uuid,
-              );
-              let name = common.concatenateComponentName(
-                null,
-                row.component.name,
-                row.component.version,
-              );
-              let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-                '../../../projects/' +
-                  row.project.uuid +
-                  '/dependencyGraph/' +
-                  row.component.uuid,
-              );
-              return (
-                `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
-                `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`
-              );
-            } else {
-              return '';
-            }
-          },
+          formatter: (_, row) =>
+            row.component
+              ? componentCell(this.$router, {
+                  projectUuid: row.project.uuid,
+                  uuid: row.component.uuid,
+                  name: row.component.name,
+                  version: row.component.version,
+                })
+              : '',
         },
         {
-          title: this.$t('message.project_name'),
+          title: this.$t('message.project'),
           field: 'project.name',
           sortable: true,
-          formatter(_value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../projects/' + row.project.uuid,
-            );
-            let name = common.concatenateComponentName(
-              null,
-              row.project.name,
-              row.project.version,
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`;
-          },
+          formatter: (_, row) =>
+            projectCell(this.$router, {
+              uuid: row.project.uuid,
+              name: row.project.name,
+              version: row.project.version,
+            }),
         },
         {
           title: this.$t('message.occurred_on'),
@@ -394,18 +375,20 @@ export default {
           field: 'component.license',
           sortable: true,
           visible: false,
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (
               Object.prototype.hasOwnProperty.call(
                 row.component,
                 'resolvedLicense',
               )
             ) {
-              let licenseurl =
-                '../../../licenses/' + row.component.resolvedLicense.licenseId;
+              const { href } = this.$router.resolve({
+                name: 'License',
+                params: { licenseId: row.component.resolvedLicense.licenseId },
+              });
               return (
                 '<a href="' +
-                licenseurl +
+                xssFilters.inDoubleQuotedAttr(href) +
                 '">' +
                 xssFilters.inHTMLData(row.component.resolvedLicense.licenseId) +
                 '</a>'

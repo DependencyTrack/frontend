@@ -11,7 +11,7 @@
         v-if="isFilterVisible('onlyOutdated')"
         :field-label="$t('message.outdated')"
         field-name="onlyOutdated"
-        icon="fa-exclamation-triangle"
+        icon="fa-arrow-circle-up"
         v-model="onlyOutdated"
       />
       <boolean-filter-pill
@@ -87,7 +87,6 @@
 </template>
 
 <script>
-import { compareVersions } from '@/shared/utils';
 import ComponentOccurrenceListModal from '@/views/portfolio/projects/ComponentOccurrenceListModal.vue';
 import ProjectAddComponentModal from '@/views/portfolio/projects/ProjectAddComponentModal.vue';
 import ModalLinkCell from '@/views/components/ModalLinkCell.vue';
@@ -96,6 +95,7 @@ import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
 import $ from 'jquery';
 import xssFilters from 'xss-filters';
+import { componentCell } from '@/shared/tableCells';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import common from '../../../shared/common';
 import SeverityProgressBar from '../../components/SeverityProgressBar.vue';
@@ -106,7 +106,7 @@ import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
   metrics: 'metrics',
-  version: 'package_metadata',
+  name: 'package_metadata',
   latest_version: 'package_metadata',
   occurrence_count: 'occurrence_count',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
@@ -115,7 +115,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   'package_artifact_metadata.published_at': false,
   latest_version: false,
   group: true,
@@ -226,7 +225,7 @@ export default {
           name: 'onlyOutdated',
           label: this.$t('message.outdated'),
           description: this.$t('message.only_outdated_tooltip'),
-          icon: 'fa-exclamation-triangle',
+          icon: 'fa-arrow-circle-up',
         },
       ];
       if (this.project && this.project.directDependencies) {
@@ -283,56 +282,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../components/' + row.uuid,
-            );
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' + this.uuid + '/dependencyGraph/' + row.uuid,
-            );
-            return (
-              `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter: (value, row) => {
-            const latest =
-              row.package_metadata && row.package_metadata.latest_version
-                ? row.package_metadata.latest_version
-                : null;
-            if (latest) {
-              const cmp = compareVersions(latest, row.version);
-              if (cmp > 0) {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Outdated component. Current version is: ' +
-                  xssFilters.inDoubleQuotedAttr(latest) +
-                  '"><i class="fa fa-exclamation-triangle status-warning" aria-hidden="true"></i></span></span>'
-                );
-              } else if (cmp < 0) {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Unstable component. Current stable version is: ' +
-                  xssFilters.inDoubleQuotedAttr(latest) +
-                  '"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></span></span>'
-                );
-              }
-              return (
-                '<span class="d-flex justify-content-between gap-1">' +
-                xssFilters.inHTMLData(row.version) +
-                '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Component version is the latest available from the configured repositories"><i class="fa fa-check status-passed" aria-hidden="true"></i></span></span>'
-              );
-            }
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: this.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.published'),
@@ -409,13 +366,15 @@ export default {
           field: 'license',
           sortable: false,
           visible: initialColumnVisible('license'),
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (row.resolved_license) {
-              const licenseurl =
-                '../../../licenses/' + row.resolved_license.license_id;
+              const { href } = this.$router.resolve({
+                name: 'License',
+                params: { licenseId: row.resolved_license.license_id },
+              });
               return (
                 '<a href="' +
-                licenseurl +
+                xssFilters.inDoubleQuotedAttr(href) +
                 '">' +
                 xssFilters.inHTMLData(row.resolved_license.license_id) +
                 '</a>'

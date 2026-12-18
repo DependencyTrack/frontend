@@ -15,12 +15,11 @@ import api from './shared/api.json';
 import oidc from './shared/oidc.json';
 import globals from './shared/globals';
 import state from './shared/state';
-import { getContextPath } from './shared/utils';
 import { followSystemTheme } from './shared/theme';
 
 globals.$api = api;
 globals.$oidc = oidc;
-const contextPath = getContextPath();
+const contextPath = router.options.history.base;
 axios
   .get(contextPath + '/static/config.json')
   .then((response) => {

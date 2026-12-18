@@ -25,6 +25,18 @@
         icon="fa-crosshairs"
         v-model="showKevOnly"
       />
+      <numeric-range-filter-pill
+        v-if="isFilterVisible('epss')"
+        ref="filter_epss"
+        :field-label="$t('message.epss_percent')"
+        field-name="epss"
+        icon="fa-percent"
+        :min="0"
+        :max="100"
+        :step="0.01"
+        v-model="epssFilter"
+        @dismiss="onFilterDismiss('epss')"
+      />
     </filter-bar>
 
     <div class="audit-table" @click="onTableClick" @keydown="onTableKeydown">
@@ -59,9 +71,10 @@ import $ from 'jquery';
 import xssFilters from 'xss-filters';
 
 import common from '@/shared/common';
+import { componentCell } from '@/shared/tableCells';
+import { formatEpss, percentToFraction } from '@/shared/epss';
 import {
   applyTotalCountHeaders,
-  compareVersions,
   loadUserPreferencesForBootstrapTable,
 } from '@/shared/utils';
 import auditDrawerMixin from '@/mixins/auditDrawerMixin';
@@ -71,7 +84,12 @@ import FindingAudit from './FindingAudit.vue';
 import AuditDrawer from '@/views/components/AuditDrawer.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
+import NumericRangeFilterPill from '@/views/components/NumericRangeFilterPill.vue';
 import KevCell from '@/views/components/KevCell.vue';
+
+function formatScore(value) {
+  return Number.isFinite(value) ? value.toFixed(1) : null;
+}
 
 export default {
   props: {
@@ -83,6 +101,7 @@ export default {
     FilterBar,
     FindingAudit,
     BooleanFilterPill,
+    NumericRangeFilterPill,
   },
   beforeCreate() {
     const { component, vulnerability } = this.$route.query;
@@ -96,6 +115,7 @@ export default {
     this.openLinkedFinding();
   },
   data() {
+    const formatAnalysisState = common.makeAnalysisStateLabelFormatter(this);
     return {
       showSuppressedFindings:
         !!localStorage &&
@@ -104,77 +124,29 @@ export default {
       showKevOnly:
         !!localStorage &&
         localStorage.getItem('ProjectFindingsShowKevOnly') === 'true',
+      epssFilter: JSON.parse(
+        localStorage?.getItem('ProjectFindingsEpssFilter') ?? 'null',
+      ),
       booleanFilters: ['showSuppressedFindings', 'showKevOnly'],
       columns: [
         {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (value, row) => {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../components/' + row.component.uuid,
-            );
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' +
-                this.uuid +
-                '/dependencyGraph/' +
-                row.component.uuid,
-            );
-            return (
-              `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'component.version',
-          sortable: true,
-          formatter(value, row) {
-            if (row.component.latestVersion) {
-              if (
-                compareVersions(
-                  row.component.latestVersion,
-                  row.component.version,
-                ) > 0
-              ) {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.component.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Outdated component. Current version is: ' +
-                  xssFilters.inDoubleQuotedAttr(row.component.latestVersion) +
-                  '"><i class="fa fa-exclamation-triangle status-warning" aria-hidden="true"></i></span></span>'
-                );
-              } else if (
-                compareVersions(
-                  row.component.latestVersion,
-                  row.component.version,
-                ) < 0
-              ) {
-                // should be unstable then
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.component.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Risk: Unstable component. Current stable version is: ' +
-                  xssFilters.inDoubleQuotedAttr(row.component.latestVersion) +
-                  '"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></span></span>'
-                );
-              } else {
-                return (
-                  '<span class="d-flex justify-content-between gap-1">' +
-                  xssFilters.inHTMLData(row.component.version) +
-                  '<span data-bs-toggle="tooltip" data-bs-placement="bottom" title="Component version is the latest available from the configured repositories"><i class="fa fa-check status-passed" aria-hidden="true"></i></span></span>'
-                );
-              }
-            } else {
-              return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-            }
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: this.uuid,
+              uuid: row.component.uuid,
+              name: row.component.name,
+              version: row.component.version,
+              latestVersion: row.component.latestVersion,
+            }),
         },
         {
           title: this.$t('message.group'),
           field: 'component.group',
           sortable: true,
+          visible: false,
           formatter(value) {
             return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
           },
@@ -183,16 +155,14 @@ export default {
           title: this.$t('message.vulnerability'),
           field: 'vulnerability.vulnId',
           sortable: true,
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../../../vulnerabilities/' +
-                row.vulnerability.source +
-                '/' +
-                encodeURIComponent(value),
-            );
+          formatter: (value, row) => {
+            const { href } = this.$router.resolve({
+              name: 'Vulnerability',
+              params: { source: row.vulnerability.source, vulnId: value },
+            });
             return (
               common.formatSourceLabel(row.vulnerability.source) +
-              ` <a href="${url}">${xssFilters.inHTMLData(value)}</a>`
+              ` <a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(value)}</a>`
             );
           },
         },
@@ -200,7 +170,7 @@ export default {
           title: this.$t('message.aliases'),
           field: 'vulnerability.aliases',
           visible: false,
-          formatter(value, row) {
+          formatter: (value, row) => {
             if (typeof value !== 'undefined') {
               let label = '';
               const aliases = common.resolveVulnAliases(
@@ -209,15 +179,13 @@ export default {
               );
               for (let i = 0; i < aliases.length; i++) {
                 let alias = aliases[i];
-                let url = xssFilters.uriInUnQuotedAttr(
-                  '../../../vulnerabilities/' +
-                    alias.source +
-                    '/' +
-                    encodeURIComponent(alias.vulnId),
-                );
+                const { href } = this.$router.resolve({
+                  name: 'Vulnerability',
+                  params: { source: alias.source, vulnId: alias.vulnId },
+                });
                 label +=
                   common.formatSourceLabel(alias.source) +
-                  ` <a href="${url}">${xssFilters.inHTMLData(
+                  ` <a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(
                     alias.vulnId,
                   )}</a>`;
                 if (i < aliases.length - 1) label += '<br/><br/>';
@@ -257,6 +225,27 @@ export default {
           },
         },
         {
+          title: this.$t('message.cvss_v2'),
+          field: 'vulnerability.cvssV2BaseScore',
+          sortable: true,
+          visible: false,
+          formatter: formatScore,
+        },
+        {
+          title: this.$t('message.cvss_v3'),
+          field: 'vulnerability.cvssV3BaseScore',
+          sortable: true,
+          visible: false,
+          formatter: formatScore,
+        },
+        {
+          title: this.$t('message.cvss_v4'),
+          field: 'vulnerability.cvssV4Score',
+          sortable: true,
+          visible: false,
+          formatter: formatScore,
+        },
+        {
           title: this.$t('message.kev'),
           field: 'vulnerability.isKev',
           sortable: false,
@@ -269,6 +258,30 @@ export default {
               source: row.vulnerability.source,
               vulnId: row.vulnerability.vulnId,
             });
+          },
+        },
+        {
+          title: this.$t('message.epss'),
+          field: 'vulnerability.epssScore',
+          sortable: true,
+          formatter: (value, row) => {
+            const epss = formatEpss(
+              value,
+              row.vulnerability.epssPercentile,
+              this.$t,
+              this.$i18n.locale,
+            );
+            if (epss == null) {
+              return null;
+            }
+            const score = xssFilters.inHTMLData(epss.score);
+            if (epss.percentile == null) {
+              return score;
+            }
+            const short = xssFilters.inHTMLData(epss.percentile.short);
+            const long = xssFilters.inHTMLData(epss.percentile.long);
+            const title = xssFilters.inDoubleQuotedAttr(epss.percentile.long);
+            return `${score} <span data-bs-toggle="tooltip" data-bs-placement="bottom" title="${title}" aria-hidden="true">(${short})</span><span class="visually-hidden">(${long})</span>`;
           },
         },
         {
@@ -296,12 +309,26 @@ export default {
           title: this.$t('message.analysis'),
           field: 'analysis.state',
           sortable: true,
-          formatter: common.makeAnalysisStateLabelFormatter(this),
+          formatter: (value, row) => {
+            const label = formatAnalysisState(value);
+            if (label == null) {
+              return null;
+            }
+            const state = xssFilters.inHTMLData(label);
+            if (row.analysis?.isSuppressed !== true) {
+              return state;
+            }
+            const suppressed = xssFilters.inDoubleQuotedAttr(
+              this.$t('message.suppressed'),
+            );
+            return `${state} <span class="fa fa-eye-slash text-muted" role="img" aria-label="${suppressed}" title="${suppressed}"></span>`;
+          },
         },
         {
           title: this.$t('message.suppressed'),
           field: 'analysis.isSuppressed',
           sortable: true,
+          visible: false,
           class: 'tight',
           formatter(value) {
             return value === true ? '<i class="fa fa-check-square-o" />' : '';
@@ -317,7 +344,17 @@ export default {
       data: [],
       options: {
         uniqueId: 'matrix',
-        rowAttributes: this.auditRowAttributes,
+        rowAttributes: (row) => {
+          const attributes = this.auditRowAttributes(row);
+          if (row.analysis?.isSuppressed === true) {
+            attributes['aria-label'] += `, ${this.$t('message.suppressed')}`;
+          }
+          return attributes;
+        },
+        rowStyle: (row) =>
+          row.analysis?.isSuppressed === true
+            ? { classes: 'finding-suppressed' }
+            : {},
         onPostBody: () => {
           this.mountCells();
           this.initializeTooltips();
@@ -384,6 +421,8 @@ export default {
       return common.setQueryParams(url, {
         suppressed: this.showSuppressedFindings === true,
         isKev: this.showKevOnly === true ? true : null,
+        epssFrom: percentToFraction(this.epssFilter?.from),
+        epssTo: percentToFraction(this.epssFilter?.to),
         totalCount: 'BOUNDED',
       });
     },
@@ -469,6 +508,11 @@ export default {
           icon: 'fa-crosshairs',
         },
         {
+          name: 'epss',
+          label: this.$t('message.epss_percent'),
+          icon: 'fa-percent',
+        },
+        {
           name: 'showSuppressedFindings',
           label: this.$t('message.show_suppressed_findings'),
           icon: 'fa-eye',
@@ -483,6 +527,15 @@ export default {
     showKevOnly(value) {
       this.persistFilter('ProjectFindingsShowKevOnly', value);
     },
+    epssFilter(value) {
+      this.persistFilter('ProjectFindingsEpssFilter', JSON.stringify(value));
+    },
   },
 };
 </script>
+
+<style scoped>
+.audit-table :deep(.finding-suppressed > td) {
+  --bs-table-color: var(--bs-secondary-color);
+}
+</style>

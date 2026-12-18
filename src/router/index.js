@@ -11,7 +11,7 @@ import {
   hasPermission,
   storePermissions,
 } from '../shared/permissions';
-import { getContextPath, setPageTitle } from '../shared/utils';
+import { setPageTitle } from '../shared/utils';
 
 // Containers
 const DefaultContainer = () => import('@/containers/DefaultContainer.vue');
@@ -160,7 +160,7 @@ function configRoutes() {
           },
         },
         {
-          path: 'projects/:uuid/:tab(overview|components|collectionprojects|services|dependencyGraph|findings|epss|policyViolations)?',
+          path: 'projects/:uuid/:tab(overview|components|collectionprojects|services|dependencyGraph|findings|policyViolations)?',
           name: 'Project',
           props: (route) => ({ uuid: route.params.uuid }),
           component: Project,
@@ -200,6 +200,10 @@ function configRoutes() {
             sectionName: 'Projects',
             permissions: ['VIEW_PORTFOLIO'],
           },
+        },
+        {
+          path: 'projects/:uuid/epss',
+          redirect: ({ params: { uuid } }) => `/projects/${uuid}/findings`,
         },
         {
           path: 'projects/:uuid/findings/:component/:vulnerability',
@@ -1231,7 +1235,7 @@ function configRoutes() {
 }
 
 const router = createRouter({
-  history: createWebHistory(getContextPath()),
+  history: createWebHistory(),
   linkActiveClass: 'open active',
   scrollBehavior(to, from, savedPosition) {
     // NB: Focusing a component in the dependency graph is a navigation, but stays on the same page.

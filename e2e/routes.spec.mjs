@@ -1,5 +1,5 @@
-import { seed } from './api.mjs';
-import { test, expect, login } from './test.mjs';
+import { ADMIN_PASSWORD, APP_URL, seed } from './api.mjs';
+import { test, expect, login, serveUnderContextPath } from './test.mjs';
 
 const heading = (name) => (main) => main.getByRole('heading', { name });
 const tab = (name) => (main) => main.getByRole('tab', { name, selected: true });
@@ -57,19 +57,18 @@ const routes = [
   },
   {
     path: `${project}/findings`,
-    landmark: inTab(/Audit Vulnerabilities/, link('jackson-databind')),
+    landmark: inTab(/Findings/, link('jackson-databind')),
   },
   {
     path: `${project}/findings/:vulnUuid`,
-    landmark: inTab(/Audit Vulnerabilities/, vulnIdLink),
+    landmark: inTab(/Findings/, vulnIdLink),
     allow: [noAnalysis],
   },
   {
     path: `${project}/findings/:component/:vulnUuid`,
-    landmark: tab(/Audit Vulnerabilities/),
+    landmark: tab(/Findings/),
     allow: [noAnalysis],
   },
-  { path: `${project}/epss`, landmark: tab(/Exploit Predictions/) },
   { path: `${project}/policyViolations`, landmark: tab(/Policy Violations/) },
   { path: 'components', landmark: column('Package URL (PURL)') },
   {
@@ -435,12 +434,69 @@ test.describe('authenticated', () => {
   });
 });
 
+test.describe('under a context path', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+    await serveUnderContextPath(page);
+  });
+
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+  for (const route of routes) {
+    test(`${route.path} links stay below it`, async ({ page, problems }) => {
+      route.allow?.forEach((pattern) => problems.allow(pattern));
+      await page.goto(`ctx/${resolve(route.path)}`);
+      await expect(
+        route.landmark(page.getByRole('main'), seed()).first(),
+      ).toBeVisible();
+      // eslint-disable-next-line playwright/no-networkidle -- Table rows with links can render after the landmark.
+      await page.waitForLoadState('networkidle');
+      const outside = await page.locator('a[href]').evaluateAll((links) =>
+        links
+          .map((link) => new URL(link.href))
+          .filter(
+            (url) =>
+              url.origin === location.origin &&
+              !url.pathname.startsWith('/ctx/'),
+          )
+          .map((url) => url.pathname),
+      );
+      expect(outside).toEqual([]);
+    });
+  }
+});
+
+test.describe('logged out under a context path', () => {
+  test.beforeEach(({ page }) => serveUnderContextPath(page));
+
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+  test('login returns to the requested page', async ({ page }) => {
+    await page.goto('ctx/projects');
+    await page.getByPlaceholder('Username').fill('admin');
+    await page.getByPlaceholder('Password').fill(ADMIN_PASSWORD);
+    await page.getByRole('button', { name: 'Login' }).click();
+    await expect(page).toHaveURL(/\/ctx\/projects$/);
+  });
+});
+
 test('login', async ({ page }) => {
   const scripts = [];
   page.on('request', (req) => scripts.push(req.url()));
   await page.goto('login');
   await expect(page.getByRole('heading', { name: 'Login' })).toBeVisible();
   expect(scripts.filter((url) => url.includes('oidcClient'))).toEqual([]);
+});
+
+test('crafted protocol-relative path stays on the app origin', async ({
+  page,
+}) => {
+  const origins = new Set();
+  page.on('request', (req) => origins.add(new URL(req.url()).origin));
+  // Absolute, because Playwright would resolve a leading // against baseURL to another host.
+  await page.goto(`${APP_URL}//other.invalid/x`);
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  expect([...origins]).toEqual([new URL(APP_URL).origin]);
 });
 
 test('change-password', async ({ page }) => {

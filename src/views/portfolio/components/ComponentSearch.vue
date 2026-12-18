@@ -111,6 +111,7 @@ import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import xssFilters from 'xss-filters';
+import { componentCell, projectCell } from '@/shared/tableCells';
 import SeverityProgressBar from '@/views/components/SeverityProgressBar.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
@@ -121,6 +122,7 @@ import DateTimeRangeFilterPill from '@/views/components/DateTimeRangeFilterPill.
 import { buildHashVerificationColumn } from '@/shared/hashVerificationColumn';
 
 const EXPAND_BY_COLUMN = {
+  name: 'package_metadata',
   metrics: 'metrics',
   'package_artifact_metadata.published_at': 'package_artifact_metadata',
   'hash_verification.status': 'package_artifact_metadata',
@@ -128,7 +130,6 @@ const EXPAND_BY_COLUMN = {
 
 const COLUMN_DEFAULT_VISIBILITY = {
   name: true,
-  version: true,
   group: true,
   purl: true,
   internal: false,
@@ -410,28 +411,14 @@ export default {
           field: 'name',
           sortable: true,
           visible: initialColumnVisible('name'),
-          formatter(value, row) {
-            let url = xssFilters.uriInUnQuotedAttr('../components/' + row.uuid);
-            let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-              '../../../projects/' +
-                row.project.uuid +
-                '/dependencyGraph/' +
-                row.uuid,
-            );
-            return (
-              `<a href="${dependencyGraphUrl}" style="float:right; padding-top: 4px" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"><i class="fa fa-sitemap" aria-hidden="true"></i></a> ` +
-              `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`
-            );
-          },
-        },
-        {
-          title: this.$t('message.version'),
-          field: 'version',
-          sortable: false,
-          visible: initialColumnVisible('version'),
-          formatter(value) {
-            return xssFilters.inHTMLData(common.valueWithDefault(value, ''));
-          },
+          formatter: (_, row) =>
+            componentCell(this.$router, {
+              projectUuid: row.project.uuid,
+              uuid: row.uuid,
+              name: row.name,
+              version: row.version,
+              latestVersion: row.package_metadata?.latest_version,
+            }),
         },
         {
           title: this.$t('message.group'),
@@ -490,37 +477,32 @@ export default {
           },
         },
         {
-          title: this.$t('message.project_name'),
+          title: this.$t('message.project'),
           field: 'project.name',
           sortable: false,
           visible: initialColumnVisible('project.name'),
-          formatter(_, row) {
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../projects/' + row.project.uuid,
-            );
-            let name = common.concatenateComponentName(
-              null,
-              row.project.name,
-              row.project.version,
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`;
-          },
+          formatter: (_, row) =>
+            projectCell(this.$router, {
+              uuid: row.project.uuid,
+              name: row.project.name,
+              version: row.project.version,
+            }),
         },
         {
           title: this.$t('message.license_name'),
           field: 'resolved_license.license_id',
           sortable: false,
           visible: initialColumnVisible('resolved_license.license_id'),
-          formatter(resolved_license, row) {
+          formatter: (resolved_license, row) => {
             if (typeof resolved_license === 'undefined') {
               return '-';
             }
 
-            let url = xssFilters.uriInUnQuotedAttr(
-              '../licenses/' +
-                encodeURIComponent(row.resolved_license.license_id),
-            );
-            return `<a href="${url}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
+            const { href } = this.$router.resolve({
+              name: 'License',
+              params: { licenseId: row.resolved_license.license_id },
+            });
+            return `<a href="${xssFilters.inDoubleQuotedAttr(href)}">${xssFilters.inHTMLData(row.resolved_license.name)}</a>`;
           },
         },
         {

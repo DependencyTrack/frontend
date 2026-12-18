@@ -346,7 +346,11 @@
       >
         <template v-slot:title
           ><i class="fa fa-sitemap"></i>
-          {{ $t('message.collection_projects') }}</template
+          {{
+            isCollectionProject
+              ? $t('message.collection_projects')
+              : $t('message.child_projects')
+          }}</template
         >
         <project-list :key="this.uuid" :uuid="this.uuid" />
       </b-tab>
@@ -362,7 +366,7 @@
         v-if="isShowDependencyGraph"
       >
         <template v-slot:title
-          ><i class="fa fa-sitemap"></i>
+          ><i class="fa fa-diagram-project"></i>
           {{ $t('message.dependency_graph') }}</template
         >
         <project-dependency-graph
@@ -373,16 +377,9 @@
       </b-tab>
       <b-tab ref="findings" v-if="isShowFindings" @click="routeTo('findings')">
         <template v-slot:title>
-          <i class="fa fa-tasks"></i> {{ $t('message.audit_vulnerabilities') }}
+          <i class="fa fa-tasks"></i> {{ $t('message.findings') }}
         </template>
         <project-findings :key="this.uuid" :uuid="this.uuid" />
-      </b-tab>
-      <b-tab ref="epss" v-if="isShowFindings" @click="routeTo('epss')">
-        <template v-slot:title
-          ><i class="fa fa-tasks"></i>
-          {{ $t('message.exploit_predictions') }}</template
-        >
-        <project-epss :key="this.uuid" :uuid="this.uuid" />
       </b-tab>
       <b-tab
         ref="policyviolations"
@@ -451,8 +448,11 @@ import ProjectUploadVexModal from './ProjectUploadVexModal.vue';
 import ProjectExportModal from './ProjectExportModal.vue';
 import ProjectFindings from './ProjectFindings.vue';
 import ProjectPolicyViolations from './ProjectPolicyViolations.vue';
-import ProjectEpss from './ProjectEpss.vue';
 import ExternalReferencesDropdown from '../../components/ExternalReferencesDropdown.vue';
+
+function projectLabel({ name, version }) {
+  return version ? `${name} ▸ ${version}` : name;
+}
 
 export default {
   mixins: [permissionsMixin],
@@ -472,7 +472,6 @@ export default {
     ProjectServices,
     ProjectDashboard,
     SeverityCircles,
-    ProjectEpss,
     ExternalReferencesDropdown,
   },
   props: {
@@ -480,11 +479,7 @@ export default {
   },
   computed: {
     projectLabel() {
-      if (this.project.name && this.project.version) {
-        return this.project.name + ' ▸ ' + this.project.version;
-      } else {
-        return this.project.name;
-      }
+      return projectLabel(this.project);
     },
     matchingProjectVersions() {
       const query = this.versionQuery.trim().toLowerCase();
@@ -510,7 +505,10 @@ export default {
       return !this.isCollectionProject;
     },
     isShowCollectionProjects: function () {
-      return this.isCollectionProject;
+      return (
+        this.isCollectionProject ||
+        this.project.children?.some((child) => child.active)
+      );
     },
     isShowServices: function () {
       return !this.isCollectionProject;
@@ -603,7 +601,18 @@ export default {
             this.project.metrics.inheritedRiskScore,
             0,
           );
-          EventBus.emit('addCrumb', this.projectLabel);
+          const { parent } = this.project;
+          if (parent) {
+            EventBus.emit(
+              'addCrumb',
+              this.projectLabel,
+              'Project',
+              parent.uuid,
+              projectLabel(parent),
+            );
+          } else {
+            EventBus.emit('addCrumb', this.projectLabel);
+          }
           setPageTitle(this.projectLabel);
         });
     },

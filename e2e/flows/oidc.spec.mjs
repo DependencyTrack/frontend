@@ -4,11 +4,13 @@ import {
   OIDC_CLIENT_ID,
   uniqueName,
 } from '../api.mjs';
-import { test, expect } from '../test.mjs';
+import { test, expect, serveUnderContextPath } from '../test.mjs';
 
 // The issuer must be the same URL for the browser and the API server, which reaches Hydra as hydra:4444.
 test.use({
   launchOptions: { args: ['--host-resolver-rules=MAP hydra 127.0.0.1'] },
+  // Chrome blocks requests to hydra from pages that a route handler fulfilled, unless this is granted.
+  permissions: ['local-network-access'],
 });
 // Hydra's in-memory store fails concurrent authorization flows with a serialization error.
 test.describe.configure({ mode: 'default' });
@@ -33,6 +35,22 @@ for (const flow of ['code', 'implicit']) {
     // The callback must not stay in history, or Back replays it and reports a failed login.
     await page.goBack();
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test(`return to the requested page under a context path (${flow} flow)`, async ({
+    page,
+    api,
+  }) => {
+    const username = uniqueName('e2e-oidc');
+    await api.send('PUT', '/v1/user/oidc', { username });
+    await api.send('POST', `/v1/permission/VIEW_PORTFOLIO/user/${username}`);
+    await serveUnderContextPath(page);
+    await routeThroughHydra(page, flow, username);
+
+    await page.goto('ctx/projects');
+    await page.getByRole('button', { name: 'OpenID Logo' }).click();
+    await expect(page).toHaveURL(/\/ctx\/projects$/);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test(`show the IdP's error verbatim (${flow} flow)`, async ({ page }) => {
@@ -188,9 +206,10 @@ async function routeThroughHydra(
           url = new URL(res.headers().location, url);
         }
       }
+      // Navigate instead of redirecting, so route handlers see the callback request.
       await route.fulfill({
-        status: 302,
-        headers: { location: rewriteCallback(url).href },
+        contentType: 'text/html',
+        body: `<script>location.replace(${JSON.stringify(rewriteCallback(url).href)})</script>`,
       });
     },
   );

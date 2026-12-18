@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { ADMIN_PASSWORD, Api } from './api.mjs';
+import { ADMIN_PASSWORD, APP_URL, Api } from './api.mjs';
 
 export const test = base.extend({
   api: [
@@ -42,6 +42,24 @@ export const test = base.extend({
 });
 
 export { expect };
+
+// Serves the app under /ctx/ the way nginx does for BASE_PATH=/ctx/.
+export async function serveUnderContextPath(page) {
+  await page.route(`${APP_URL}/ctx/**`, async (route) => {
+    const url = new URL(route.request().url());
+    url.pathname = url.pathname.replace(/^\/ctx/, '');
+    if (route.request().resourceType() !== 'document') {
+      await route.continue({ url: url.href });
+      return;
+    }
+    const response = await route.fetch({ url: url.href });
+    const body = (await response.text()).replace(
+      '<base href=/ >',
+      '<base href=/ctx/ >',
+    );
+    await route.fulfill({ response, body });
+  });
+}
 
 export async function login(
   page,
@@ -123,6 +141,12 @@ async function nameSearch(page, apiPath, text) {
 export async function addFilter(page, name) {
   await page.getByRole('button', { name: 'Add filter' }).click();
   await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
+export async function filterFrom(page, label, from) {
+  await addFilter(page, label);
+  await page.getByRole('spinbutton', { name: 'From' }).fill(String(from));
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
 }
 
 export async function expandProject(page, name) {

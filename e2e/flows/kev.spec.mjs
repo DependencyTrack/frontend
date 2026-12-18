@@ -14,10 +14,6 @@ const pages = {
     await page.goto(`projects/${project.uuid}/findings`);
     await search(page, vulnId);
   },
-  'project exploit predictions': async (page, { project, vulnId }) => {
-    await page.goto(`projects/${project.uuid}/epss`);
-    await search(page, vulnId);
-  },
   'vulnerability list': async (page, { vulnId }) => {
     await page.goto('vulnerabilities');
     await search(page, vulnId);

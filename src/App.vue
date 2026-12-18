@@ -22,6 +22,7 @@
 // bootstrap-table still relies on jQuery for ajax calls, even though there's a supported Vue wrapper for it.
 import $ from 'jquery';
 import { getUrlVar } from './shared/utils';
+import { routerPath } from './shared/routerPath';
 import { INVALID_SORT_FIELD_PROBLEM_TYPE } from './shared/problemDetails';
 import { getToken, clearPermissions } from './shared/permissions';
 import EventBus from './shared/eventbus';
@@ -272,7 +273,8 @@ export default {
             .find('[data-bs-toggle="tooltip"]')
             .addBack('[data-bs-toggle="tooltip"]')
             .tooltip?.('dispose');
-          this.$router.push(to + url.search).catch((e) => {
+          const path = routerPath(to, this.$router.options.history.base);
+          this.$router.push(path + url.search).catch((e) => {
             this.$toastr.e(this.$t('404.message'), this.$t('404.heading'));
             console.error(e);
           });

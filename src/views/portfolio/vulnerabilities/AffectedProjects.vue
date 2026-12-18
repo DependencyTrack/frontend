@@ -25,6 +25,7 @@
 </template>
 
 <script>
+import { dependencyGraphLink } from '@/shared/dependencyGraphLink';
 import xssFilters from 'xss-filters';
 import permissionsMixin from '../../../mixins/permissionsMixin';
 
@@ -56,19 +57,17 @@ export default {
             const url = this.$router.resolve({
               name: 'Project Vulnerability Lookup',
               params: { uuid: row.uuid, vulnerability: this.vulnerability },
-            }).fullPath;
+            }).href;
 
-            let html = `<a href="${url}">${xssFilters.inHTMLData(value)}</a>`;
+            let html = `<a href="${xssFilters.inDoubleQuotedAttr(url)}">${xssFilters.inHTMLData(value)}</a>`;
             if (row.dependencyGraphAvailable) {
-              const dependencyGraphUrl = this.$router.resolve({
-                name: 'Dependency Graph Component Lookup',
-                params: {
-                  uuid: row.uuid,
-                  componentUuids: row.affectedComponentUuids.join('|'),
-                },
-              }).href;
               html =
-                `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
+                dependencyGraphLink(
+                  this.$router,
+                  row.uuid,
+                  row.affectedComponentUuids.join('|'),
+                ) +
+                ' ' +
                 html;
             }
 

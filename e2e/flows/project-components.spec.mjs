@@ -71,7 +71,7 @@ test('show a latest version with a quote in its tooltip', async ({ page }) => {
   await page
     .getByRole('row')
     .filter({ hasText: 'jackson-core' })
-    .locator('.fa-exclamation-triangle')
+    .getByText('2.13.2')
     .hover();
   await expect(page.getByRole('tooltip')).toContainText(latest);
 });
@@ -84,8 +84,7 @@ test('link a component to the dependency graph', async ({ page }) => {
     page
       .getByRole('row')
       .filter({ hasText: 'jackson-core' })
-      .getByRole('link')
-      .filter({ has: page.locator('.fa-sitemap') }),
+      .getByRole('link', { name: 'Show in dependency graph' }),
   ).toHaveAttribute('href', /\/dependencyGraph\//);
 });
 

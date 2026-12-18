@@ -54,6 +54,7 @@ import filterPillsMixin from '../../../mixins/filterPillsMixin';
 import FilterBar from '../../components/FilterBar.vue';
 import BooleanFilterPill from '../../components/BooleanFilterPill.vue';
 import xssFilters from 'xss-filters';
+import { componentCell } from '@/shared/tableCells';
 import PolicyViolationDetails from './PolicyViolationDetails.vue';
 import AuditDrawer from '../../components/AuditDrawer.vue';
 import $ from 'jquery';
@@ -124,30 +125,15 @@ export default {
           title: this.$t('message.component'),
           field: 'component.name',
           sortable: true,
-          formatter: (_value, row) => {
-            if (row.component) {
-              let url = xssFilters.uriInUnQuotedAttr(
-                '../../../components/' + row.component.uuid,
-              );
-              let name = common.concatenateComponentName(
-                null,
-                row.component.name,
-                row.component.version,
-              );
-              let dependencyGraphUrl = xssFilters.uriInUnQuotedAttr(
-                '../../../projects/' +
-                  this.uuid +
-                  '/dependencyGraph/' +
-                  row.component.uuid,
-              );
-              return (
-                `<a href="${dependencyGraphUrl}"><i class="fa fa-sitemap" aria-hidden="true" style="float:right; padding-top: 4px; cursor:pointer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show in dependency graph"></i></a> ` +
-                `<a href="${url}">${xssFilters.inHTMLData(name)}</a>`
-              );
-            } else {
-              return '';
-            }
-          },
+          formatter: (_, row) =>
+            row.component
+              ? componentCell(this.$router, {
+                  projectUuid: this.uuid,
+                  uuid: row.component.uuid,
+                  name: row.component.name,
+                  version: row.component.version,
+                })
+              : '',
         },
         {
           title: this.$t('message.occurred_on'),
