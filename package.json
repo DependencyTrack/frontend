@@ -55,7 +55,7 @@
     "oidc-client-ts": "3.5.0",
     "vue": "3.5.47",
     "vue-chartjs": "5.3.7",
-    "vue-i18n": "11.4.27",
+    "vue-i18n": "11.4.29",
     "vue-multiselect": "3.5.0",
     "vue-router": "5.7.0",
     "xss-filters": "1.2.7"
