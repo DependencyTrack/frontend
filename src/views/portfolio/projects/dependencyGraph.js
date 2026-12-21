@@ -28,6 +28,21 @@ function parentsByChild(nodes) {
   return parents;
 }
 
+export function findDependants(nodes, componentUuid) {
+  const parents = parentsByChild(nodes);
+  const project = nodes.find((node) => node.type === 'PROJECT');
+  const direct = new Set(project.direct_dependencies);
+  // Include components that depend on the target even when the project
+  // has no recorded path to them.
+  const reached = collectReachable([componentUuid], (uuid) =>
+    uuid === project.uuid ? [] : (parents.get(uuid) ?? []),
+  );
+  reached.delete(componentUuid);
+  return nodes
+    .filter((node) => node.type === 'COMPONENT' && reached.has(node.uuid))
+    .map((node) => ({ ...node, direct: direct.has(node.uuid) }));
+}
+
 export function findNodesOnPaths(nodes, root, searched) {
   const parents = parentsByChild(nodes);
   const reachable = collectReachable(
