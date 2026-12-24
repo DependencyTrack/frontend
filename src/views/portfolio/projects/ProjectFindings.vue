@@ -72,7 +72,8 @@ import xssFilters from 'xss-filters';
 
 import common from '@/shared/common';
 import { componentCell } from '@/shared/tableCells';
-import { formatEpss, percentToFraction } from '@/shared/epss';
+import { formatCvssScore, formatEpssCell } from '@/shared/scoreFormatters';
+import { percentToFraction } from '@/shared/epss';
 import {
   applyTotalCountHeaders,
   loadUserPreferencesForBootstrapTable,
@@ -86,10 +87,6 @@ import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
 import NumericRangeFilterPill from '@/views/components/NumericRangeFilterPill.vue';
 import KevCell from '@/views/components/KevCell.vue';
-
-function formatScore(value) {
-  return Number.isFinite(value) ? value.toFixed(1) : null;
-}
 
 export default {
   props: {
@@ -229,21 +226,21 @@ export default {
           field: 'vulnerability.cvssV2BaseScore',
           sortable: true,
           visible: false,
-          formatter: formatScore,
+          formatter: formatCvssScore,
         },
         {
           title: this.$t('message.cvss_v3'),
           field: 'vulnerability.cvssV3BaseScore',
           sortable: true,
           visible: false,
-          formatter: formatScore,
+          formatter: formatCvssScore,
         },
         {
           title: this.$t('message.cvss_v4'),
           field: 'vulnerability.cvssV4Score',
           sortable: true,
           visible: false,
-          formatter: formatScore,
+          formatter: formatCvssScore,
         },
         {
           title: this.$t('message.kev'),
@@ -265,23 +262,12 @@ export default {
           field: 'vulnerability.epssScore',
           sortable: true,
           formatter: (value, row) => {
-            const epss = formatEpss(
+            return formatEpssCell(
               value,
               row.vulnerability.epssPercentile,
               this.$t,
               this.$i18n.locale,
             );
-            if (epss == null) {
-              return null;
-            }
-            const score = xssFilters.inHTMLData(epss.score);
-            if (epss.percentile == null) {
-              return score;
-            }
-            const short = xssFilters.inHTMLData(epss.percentile.short);
-            const long = xssFilters.inHTMLData(epss.percentile.long);
-            const title = xssFilters.inDoubleQuotedAttr(epss.percentile.long);
-            return `${score} <span data-bs-toggle="tooltip" data-bs-placement="bottom" title="${title}" aria-hidden="true">(${short})</span><span class="visually-hidden">(${long})</span>`;
           },
         },
         {
