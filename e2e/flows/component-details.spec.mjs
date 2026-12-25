@@ -79,3 +79,33 @@ test('keep the component details when cancelling its deletion', async ({
   await expect(modal).toBeVisible();
   await expect(modal.getByLabel('Component name')).toHaveValue(name);
 });
+
+test('open component external references in a new tab', async ({
+  page,
+  api,
+}) => {
+  const { uuid } = await createComponent(api);
+  const url = 'https://example.com';
+
+  await page.route(`**/api/v1/component/${uuid}`, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.externalReferences = [{ type: 'website', url }];
+    await route.fulfill({ response, json });
+  });
+
+  await login(page);
+  await page.goto(`components/${uuid}`);
+  await page.getByRole('button', { name: 'View Details' }).click();
+
+  const modal = page.getByRole('dialog', {
+    name: 'Component Details',
+  });
+
+  await modal.getByRole('tab', { name: 'External References' }).click();
+
+  const link = modal.getByRole('link', { name: url });
+
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
