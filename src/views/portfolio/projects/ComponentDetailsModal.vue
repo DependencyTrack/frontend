@@ -587,7 +587,7 @@ export default {
             let url = xssFilters.uriInUnQuotedAttr(
               common.valueWithDefault(value, ''),
             );
-            return `<a href="${url}">${xssFilters.inHTMLData(
+            return `<a href="${url}" target="_blank" rel="noopener noreferrer">${xssFilters.inHTMLData(
               common.valueWithDefault(value, ''),
             )}</a>`;
           },
