@@ -237,9 +237,10 @@ export default {
           return Promise.reject(err);
         });
     },
-    oidcLogin() {
+    oidcLogin(redirectMethod = 'assign') {
       this.oidcUserManager
         .signinRedirect({
+          redirectMethod,
           state: getRedirectUrl(this.$router),
         })
         .catch((err) => {
@@ -288,6 +289,12 @@ export default {
         this.oidcUserManager.getUser().then((oidcUser) => {
           // oidcUser will only be set when coming from oidc-callback.html
           if (oidcUser === null) {
+            // Start the OIDC login right away if the user was redirected here.
+            // Opening /login directly keeps the choice of how to log in.
+            // Replace the login page in history, or Back would log in again.
+            if (this.$route.query.redirect) {
+              this.oidcLogin('replace');
+            }
             return;
           }
 
