@@ -47,8 +47,9 @@ for (const flow of ['code', 'implicit']) {
     await serveUnderContextPath(page);
     await routeThroughHydra(page, flow, username);
 
+    // Being redirected to the login page starts the OIDC login without a click.
     await page.goto('ctx/projects');
-    await page.getByRole('button', { name: 'OpenID Logo' }).click();
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible();
     await expect(page).toHaveURL(/\/ctx\/projects$/);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
@@ -79,6 +80,57 @@ for (const flow of ['code', 'implicit']) {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test(`go back past an automatic login (${flow} flow)`, async ({
+    page,
+    api,
+  }) => {
+    const username = uniqueName('e2e-oidc');
+    await api.send('PUT', '/v1/user/oidc', { username });
+    await api.send('POST', `/v1/permission/VIEW_PORTFOLIO/user/${username}`);
+    await routeThroughHydra(page, flow, username);
+
+    await page.goto('login');
+    await expect(
+      page.getByRole('button', { name: 'OpenID Logo' }),
+    ).toBeVisible();
+    await page.goto('projects');
+    await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+
+    await page.goBack();
+    await expect(
+      page.getByRole('button', { name: 'OpenID Logo' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test(`stay on the login page after an automatic login failed (${flow} flow)`, async ({
+    page,
+  }) => {
+    let attempts = 0;
+    await routeThroughHydra(page, flow, uniqueName('e2e-oidc'), {
+      rejectLogin: { error: 'access_denied', error_description: REJECTION },
+      rewriteRequest: (url) => {
+        attempts++;
+        return url;
+      },
+    });
+
+    await page.goto('projects');
+    await expect(page).toHaveURL(/\/login\?error=oidc$/);
+    await expect(
+      page.getByText(
+        `OpenID Connect login failed (access_denied: ${REJECTION})`,
+        {
+          exact: true,
+        },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'OpenID Logo' }),
+    ).toBeVisible();
+    expect(attempts).toBe(1);
   });
 
   test(`reject OIDC callback with tampered state (${flow} flow)`, async ({

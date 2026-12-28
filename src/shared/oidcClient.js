@@ -30,7 +30,7 @@ class ImplicitFlowClient {
     this.settings = settings;
   }
 
-  async signinRedirect({ state }) {
+  async signinRedirect({ state, redirectMethod = 'assign' }) {
     const { authority, client_id, redirect_uri, scope } = this.settings;
     const response = await fetch(
       `${authority.replace(/\/$/, '')}/.well-known/openid-configuration`,
@@ -52,7 +52,7 @@ class ImplicitFlowClient {
       state: request.id,
       nonce: request.nonce,
     });
-    window.location.assign(url);
+    window.location[redirectMethod](url);
   }
 
   async signinRedirectCallback(url = window.location.href) {
