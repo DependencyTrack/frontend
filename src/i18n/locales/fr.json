@@ -144,6 +144,7 @@
     "filter_expression_insert_template": "Insérer un modèle",
     "filter_expression_invalid": "L'expression de filtre n'est pas valide",
     "filter_expression_reference": "Référence des expressions",
+    "filter_expression_schema_link": null,
     "filter_expression_tpl_project_name": "Filtrer par nom de projet",
     "filter_expression_tpl_severity": "Filtrer par gravité de la vulnérabilité",
     "filter_expression_var_content": "Contenu de la notification",

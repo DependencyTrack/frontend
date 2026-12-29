@@ -144,6 +144,7 @@
     "filter_expression_insert_template": "템플릿 삽입",
     "filter_expression_invalid": "필터 표현식이 유효하지 않습니다",
     "filter_expression_reference": "표현식 참조",
+    "filter_expression_schema_link": null,
     "filter_expression_tpl_project_name": "프로젝트 이름으로 필터링",
     "filter_expression_tpl_severity": "취약점 심각도로 필터링",
     "filter_expression_var_content": "알림 내용",

@@ -72,6 +72,54 @@ test('send an alert to a team in its row details', async ({ page, api }) => {
   await expect(page.locator('#teamDestinationList')).toContainText(team);
 });
 
+test('link the notification schema from the expression reference', async ({
+  page,
+  api,
+}) => {
+  const name = uniqueName('e2e-alert');
+  const expression = 'subject.project.name == "demo"';
+  const publishers = await api.get('/v1/notification/publisher');
+  const publisher = publishers.find((p) => p.name === 'Console');
+  await api.send('PUT', '/v1/notification/rule', {
+    name,
+    scope: 'PORTFOLIO',
+    notificationLevel: 'INFORMATIONAL',
+    publisher: { uuid: publisher.uuid },
+  });
+  await login(page);
+  await page.goto('admin/notifications/alerts');
+  await search(page, name);
+  await page.getByRole('cell', { name, exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Filter Expression' })
+    .getByRole('button', { name: 'Add' })
+    .click();
+
+  const modal = page.getByRole('dialog', { name: 'Filter Expression' });
+  // The modal takes focus once it has faded in, which would undo an earlier focus move.
+  await expect(modal).toBeFocused();
+  const editor = modal.getByRole('textbox');
+  await editor.fill(expression);
+  await modal
+    .getByRole('button', { name: 'Expression Reference' })
+    .press('Enter');
+  const cel = modal.getByRole('link', { name: 'Learn more about CEL.' });
+  await expect(cel).toBeVisible();
+  const schema = modal.getByRole('link', {
+    name: 'See the notification schema for the fields of each subject.',
+  });
+  await expect(schema).toHaveAttribute(
+    'href',
+    'https://dependencytrack.github.io/docs/next/reference/notifications/schema/#subjects',
+  );
+  await expect(schema).toHaveAttribute('target', '_blank');
+  await expect(schema).toHaveAttribute('rel', 'noopener noreferrer');
+  await cel.focus();
+  await page.keyboard.press('Tab');
+  await expect(schema).toBeFocused();
+  await expect(editor).toHaveText(expression);
+});
+
 test('keep the input of an alert that failed to create', async ({
   page,
   problems,
