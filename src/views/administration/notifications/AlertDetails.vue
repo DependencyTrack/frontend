@@ -381,7 +381,12 @@
               href="https://cel.dev/overview/cel-overview"
               target="_blank"
               rel="noopener noreferrer"
-              >{{ $t('message.policy_cel_overview_link') }}</a
+              >{{ $t('message.policy_cel_overview_link') }}</a><br />
+            <a
+              href="https://dependencytrack.github.io/docs/next/reference/notifications/schema/#subjects"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ $t('admin.filter_expression_schema_link') }}</a
             >
           </p>
           <b-table-lite

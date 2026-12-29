@@ -144,6 +144,7 @@
     "filter_expression_insert_template": "Insert Template",
     "filter_expression_invalid": "Filter expression is invalid",
     "filter_expression_reference": "Expression Reference",
+    "filter_expression_schema_link": "See the notification schema for the fields of each subject.",
     "filter_expression_tpl_project_name": "Filter by project name",
     "filter_expression_tpl_severity": "Filter by vulnerability severity",
     "filter_expression_var_content": "Notification content",

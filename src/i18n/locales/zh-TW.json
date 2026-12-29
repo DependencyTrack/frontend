@@ -144,6 +144,7 @@
     "filter_expression_insert_template": "插入模板",
     "filter_expression_invalid": "過濾器表達式無效",
     "filter_expression_reference": "表達式參考",
+    "filter_expression_schema_link": null,
     "filter_expression_tpl_project_name": "按項目名稱過濾",
     "filter_expression_tpl_severity": "按漏洞嚴重性過濾",
     "filter_expression_var_content": "通知內容",

@@ -144,6 +144,7 @@
     "filter_expression_insert_template": null,
     "filter_expression_invalid": null,
     "filter_expression_reference": null,
+    "filter_expression_schema_link": null,
     "filter_expression_tpl_project_name": null,
     "filter_expression_tpl_severity": null,
     "filter_expression_var_content": null,
